@@ -137,15 +137,45 @@ function field(scope,key,label,placeholder='',type='textarea') {
 function totals() {
   return [D.seasons.length, D.seasons.reduce((a,s)=>a+s.classifications.length,0),D.seasons.reduce((a,s)=>a+s.articles.filter(a=>a.summary).length,0),new Set(D.seasons.flatMap(s=>s.galleries.map(g=>g.url))).size];
 }
-function renderNav() {
-  const route=(location.hash.slice(1).split(':')[0] || 'start');
-  const activeRoute=route==='osoba'?'rozmowy':route;
-  const items=[['start','Przegląd albumu','01'],['wstep','Wstęp i układ','02'],['rozmowy','Do przepytania','03'],['jubileusz','Rozdział jubileuszowy','04'],['hall','Hall of Fame','05'],['podglad','Podgląd albumu','06']];
-  document.querySelector('#main-nav').innerHTML=items.map(([id,label,n])=>`<a href="#${id}" class="${activeRoute===id?'active':''}" ${activeRoute===id?'aria-current="page"':''}><span>${label}</span><span>${n}</span></a>`).join('');
-  const q=document.querySelector('#season-search').value.trim().toLocaleLowerCase('pl');
-  const found=D.seasons.filter(s=>!q || JSON.stringify(s).toLocaleLowerCase('pl').includes(q));
-  document.querySelector('#season-nav').innerHTML=found.map(s=>`<a href="#${s.id}" class="${route===s.id?'active':''}" ${route===s.id?'aria-current="page"':''}><span>${e(s.label)}</span><span>${e(s.roman)}</span></a>`).join('');
-  document.querySelector('#search-count').textContent=q?`${found.length} z ${D.seasons.length} sezonów`:'';
+function markCurrentLink(link, current) {
+  const active = link.hash === `#${current}`;
+  link.classList.toggle('active', active);
+  if (active) link.setAttribute('aria-current','page');
+  else link.removeAttribute('aria-current');
+}
+function renderSeasonLinks() {
+  const query = document.querySelector('#season-search').value.trim().toLocaleLowerCase('pl');
+  const found = D.seasons.filter(s => !query || JSON.stringify(s).toLocaleLowerCase('pl').includes(query));
+  const seasonNav = document.querySelector('#season-nav');
+  seasonNav.innerHTML = found.map(s => `<a href="#${e(s.id)}"><span>${e(s.label)}</span><span aria-hidden="true">${e(s.roman)}</span></a>`).join('');
+  const activeSeason = seasonNav.closest('details').dataset.currentSeason;
+  seasonNav.querySelectorAll('a').forEach(link => markCurrentLink(link, activeSeason));
+  document.querySelector('#search-count').textContent = query ? `${found.length} z ${D.seasons.length} sezonów` : '';
+}
+function renderNav(routeId, season) {
+  const activeRoute = routeId === 'osoba' ? 'rozmowy' : (routeId || 'start');
+  document.querySelectorAll('#main-nav > a').forEach(link => markCurrentLink(link, activeRoute));
+
+  const menu = document.querySelector('.nav-seasons');
+  const seasonNav = document.querySelector('#season-nav');
+  seasonNav.querySelectorAll('a').forEach(link => markCurrentLink(link, season?.id));
+
+  if (!season) {
+    delete menu.dataset.currentSeason;
+    return;
+  }
+  if (menu.dataset.currentSeason === season.id) return;
+
+  menu.dataset.currentSeason = season.id;
+  menu.open = true;
+  const activeLink = seasonNav.querySelector('[aria-current="page"]');
+  if (!activeLink) return;
+  const top = activeLink.offsetTop;
+  const bottom = top + activeLink.offsetHeight;
+  if (top < seasonNav.scrollTop) seasonNav.scrollTop = top;
+  if (bottom > seasonNav.scrollTop + seasonNav.clientHeight) {
+    seasonNav.scrollTop = bottom - seasonNav.clientHeight;
+  }
 }
 function overview() {
   const ns=totals();
@@ -423,7 +453,7 @@ function route() {
   main.innerHTML=id==='osoba'?interviewPersonPage(person):s?seasonPage(s,seasonTab(section)):(pages[id] || overview)();
   document.title=`${id==='osoba'?(person?.name || 'Karta wywiadu'):s?s.label:({wstep:'Wstęp',rozmowy:'Do przepytania',jubileusz:'Jubileusz',hall:'Hall of Fame',podglad:'Podgląd albumu'}[id] || 'Warsztat albumu')} · AZS Winter Cup 25`;
   document.body.classList.toggle('proof-mode',id==='podglad' || Boolean(s && seasonTab(section)==='podglad'));
-  renderNav();
+  renderNav(id, s);
   window.scrollTo({top:0});
   if(s && pendingSeasonTabFocus?.season===s.id)document.getElementById(`${s.id}-tab-${pendingSeasonTabFocus.tab}`)?.focus({preventScroll:true});
   pendingSeasonTabFocus=null;
@@ -436,7 +466,7 @@ function save() {
   try {localStorage.setItem(storageKey,JSON.stringify(planning)); storageOk=true; document.querySelector('#save-status').textContent='Zapisano w tej przeglądarce. Eksportuj notatki, aby przekazać je zespołowi.';}
   catch {storageOk=false;document.querySelector('#save-status').textContent='Przeglądarka nie pozwala na trwały zapis. Użyj eksportu, zanim zamkniesz stronę.';}
 }
-document.querySelector('#season-search').addEventListener('input',renderNav);
+document.querySelector('#season-search').addEventListener('input',renderSeasonLinks);
 document.querySelector('.skip').addEventListener('click',ev=>{ev.preventDefault();main.focus();});
 document.querySelector('#import-trigger').addEventListener('click',()=>document.querySelector('#import').click());
 main.addEventListener('click',ev=>{
@@ -492,4 +522,5 @@ document.querySelector('#import').addEventListener('change',async ev=>{
 document.querySelector('#print').addEventListener('click',()=>window.print());
 window.addEventListener('hashchange',route);
 if(!storageOk)document.querySelector('#save-status').textContent='Zapis lokalny jest niedostępny. Eksportuj notatki przed zamknięciem strony.';
+renderSeasonLinks();
 route();

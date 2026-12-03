@@ -12,8 +12,23 @@
   <aside class="sidebar">
     <a href="#start" class="brand" aria-label="AZS Winter Cup — strona główna"><span class="brand-mark">W<span>C</span></span><span>AZS WINTER CUP<small>ALBUM / 25 LAT</small></span></a>
     <p class="nav-label">WARSZTAT REDAKCYJNY</p>
-    <nav aria-label="Plan albumu" id="main-nav"></nav>
-    <div class="nav-seasons"><label class="nav-label" for="season-search">SEZONY / XI–XXIV</label><input id="season-search" type="search" placeholder="Znajdź sezon lub nazwisko" autocomplete="off"><nav aria-label="Sezony" id="season-nav"></nav><p id="search-count" role="status"></p></div>
+    <nav aria-label="Plan albumu" id="main-nav">
+      <a href="#start"><span>Przegląd albumu</span><span aria-hidden="true">01</span></a>
+      <a href="#wstep"><span>Wstęp i układ</span><span aria-hidden="true">02</span></a>
+      <details class="nav-seasons">
+        <summary>Sezony do opisania</summary>
+        <div class="season-menu">
+          <label class="sr-only" for="season-search">Znajdź sezon lub nazwisko</label>
+          <input id="season-search" type="search" placeholder="Znajdź sezon lub nazwisko" autocomplete="off">
+          <p id="search-count" role="status"></p>
+          <div id="season-nav"></div>
+        </div>
+      </details>
+      <a href="#rozmowy"><span>Do przepytania</span><span aria-hidden="true">03</span></a>
+      <a href="#jubileusz"><span>Rozdział jubileuszowy</span><span aria-hidden="true">04</span></a>
+      <a href="#hall"><span>Hall of Fame</span><span aria-hidden="true">05</span></a>
+      <a href="#podglad"><span>Podgląd albumu</span><span aria-hidden="true">06</span></a>
+    </nav>
     <div class="sidebar-bottom"><span class="dot"></span> WERSJA ROBOCZA <span>05.11.2026</span></div>
   </aside>
   <div class="workspace">
