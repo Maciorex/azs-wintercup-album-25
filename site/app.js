@@ -23,8 +23,15 @@ const interviewSeeds = [
   {name:'Juliusz Mitan',role:'Perspektywa uczestnika'}
 ];
 const interviewAliases = {'ania berezik':'anna berezik','kasia ostrowska':'katarzyna ostrowska','julek mitan':'juliusz mitan'};
-const publicationFields = ['albumQuote','albumQuoteAuthor','albumCaption1','albumCaption2','albumCaption3','albumIntro','albumAnniversary'];
-const allowedFields = ['angle','writer','status','interviewees','questions','memories','draft','photos','todo','intro','hallRules','hallNotes','teamNotes','anniversary','layoutTemplate',...Object.keys(layoutFields),...interviewFields,...publicationFields];
+const openingTexts = {
+  azs: {key:'albumIntroPiekut', author:'Dariusz Piekut'},
+  authors: [
+    {key:'albumIntroZalewski', author:'Antoni Zalewski'},
+    {key:'albumIntroZabski', author:'Maciej Żabski'}
+  ]
+};
+const publicationFields = ['albumQuote','albumQuoteAuthor','albumCaption1','albumCaption2','albumCaption3','albumIntro','albumAnniversary',openingTexts.azs.key,...openingTexts.authors.map(({key})=>key)];
+const allowedFields = ['angle','writer','status','interviewees','questions','memories','draft','photos','todo','intro','albumCoverIdeas','hallRules','hallNotes','teamNotes','anniversary','layoutTemplate',...Object.keys(layoutFields),...interviewFields,...publicationFields];
 const layoutTemplates = {
   spread:{label:'2 strony · rozkładówka',pages:[
     {title:'Otwarcie i kronika',slots:['layoutTitle','layoutHero','layoutStory']},
@@ -264,11 +271,46 @@ function proofControls(s) {
 function seasonProof(s) {
   return `<section class="proof-workspace">${proofControls(s)}<div class="proof-document" data-output-name="azs-wintercup-rozdzial-${e(s.label.replace('/','-'))}.html" data-output-title="AZS Winter Cup — rozdział ${e(s.label)}">${proofChapter(s)}</div></section>`;
 }
+function openingProof(notes) {
+  function textBlock({key, author}) {
+    return `<section class="opening-text">
+      <h3>${e(author)}</h3>
+      ${proofText(notes[key],'Miejsce na krótki tekst.')}
+    </section>`;
+  }
+  return `
+    <section class="proof-sheet proof-cover">
+      <h2>AZS Winter Cup<br>25 lat</h2>
+      <div class="photo-slot opening-graphic">Miejsce na grafikę otwierającą</div>
+      <p>Sezony 2012/13–2025/26</p>
+    </section>
+    <section class="proof-sheet opening-sheet">
+      <h2>Słowo od AZS</h2>
+      ${textBlock(openingTexts.azs)}
+    </section>
+    <section class="proof-sheet opening-sheet">
+      <h2>Od autorów</h2>
+      <div class="opening-author-texts">${openingTexts.authors.map(textBlock).join('')}</div>
+    </section>`;
+}
 function albumPreviewPage() {
   const global=planning.global || {};
   const updated=D.medalsUpdated;
   const hall=updated?`<section class="proof-sheet proof-hall"><header class="proof-running-head"><span>AZS WINTER CUP / 25 LAT</span><span>Hall of Fame</span></header><h2>Hall of Fame</h2><p class="proof-results-caption">Medale zawodów SL/GS: baza pierwszego albumu i sezony 2012/13–2025/26.</p>${updated.tables.map(t=>`<section class="proof-hall-gender"><h3>${t.gender==='K'?'Kobiety':'Mężczyźni'}</h3>${medalTable(t.rows)}</section>`).join('')}<p class="proof-credit">Kolejność według złotych, srebrnych i brązowych medali. Puchary jubileuszowe, równoległe i team event pozostają poza tabelą.</p></section>`:'';
-  return `<section class="proof-workspace">${proofControls()}<p class="proof-help">Teksty sezonów: ${D.seasons.filter(s=>planning[s.id]?.draft?.trim()).length}/${D.seasons.length}. Uwagi redakcyjne, pytania do rozmówców i luźne notatki pozostają w warsztacie.</p><div class="proof-document" data-output-name="azs-wintercup-album-podglad.html" data-output-title="AZS Winter Cup — podgląd albumu 25-lecia"><section class="proof-sheet proof-cover"><span class="eyebrow">ATMOSFERA · ZABAWA · SPORT</span><h2>AZS<br>Winter Cup</h2><p class="proof-cover-number">25<span>lat</span></p><p>Sezony 2012/13–2025/26</p><p class="proof-placeholder">Wersja robocza do korekty</p></section><section class="proof-sheet"><header class="proof-running-head"><span>AZS WINTER CUP / 25 LAT</span><span>Wstęp</span></header><h2>Zanim ruszymy na stok</h2>${proofText(global.albumIntro,'Tekst wstępu do uzupełnienia w sekcji Wstęp i układ, w polu „Tekst wstępu do albumu”.')}</section>${D.seasons.map(proofChapter).join('')}<section class="proof-sheet"><header class="proof-running-head"><span>AZS WINTER CUP / 25 LAT</span><span>Rozdział jubileuszowy</span></header><h2>Kolejne pokolenia</h2>${proofText(global.albumAnniversary,'Tekst rozdziału jubileuszowego do uzupełnienia w jego sekcji redakcyjnej.')}</section>${hall}</div></section>`;
+  return `<section class="proof-workspace">
+    ${proofControls()}
+    <p class="proof-help"><a href="#wstep">Edytuj otwarcie albumu</a> · Teksty sezonów: ${D.seasons.filter(s=>planning[s.id]?.draft?.trim()).length}/${D.seasons.length}.</p>
+    <div class="proof-document" data-output-name="azs-wintercup-album-podglad.html" data-output-title="AZS Winter Cup — podgląd albumu 25-lecia">
+      ${openingProof(global)}
+      ${D.seasons.map(proofChapter).join('')}
+      <section class="proof-sheet">
+        <header class="proof-running-head"><span>AZS WINTER CUP / 25 LAT</span><span>Rozdział jubileuszowy</span></header>
+        <h2>Kolejne pokolenia</h2>
+        ${proofText(global.albumAnniversary,'Tekst rozdziału jubileuszowego do uzupełnienia w jego sekcji redakcyjnej.')}
+      </section>
+      ${hall}
+    </div>
+  </section>`;
 }
 function downloadProof() {
   const proof=document.querySelector('.proof-document');if(!proof)return;
@@ -279,16 +321,35 @@ function downloadProof() {
   const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=proof.dataset.outputName;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
 }
 function introPage() {
-  return `<span class="eyebrow">OTWARCIE ALBUMU</span><h1 class="route-title">Zanim zaczniemy<br><em>kolejny przejazd.</em></h1><p class="muted">Robocza koncepcja wstępu i rytmu sezonów. Zdjęcia zastępują miejsca do późniejszego wyboru z archiwum Michała Szyplińskiego.</p>
-  <div class="intro-draft"><small>PROPOZYCJA OTWARCIA · DO WASZEGO PRZEPISANIA</small>Pierwszy album zatrzymał dziesięć zim. Od tamtej pory na starcie pojawili się kolejni ludzie, a znane stoki dopisały nowe historie. Wracamy do wyników, zdjęć i wspomnień, żeby opowiedzieć, co zostało z nami po ostatnim przejeździe. To album o ściganiu — i o ekipie, która sprawiała, że znów chciało się przyjechać.</div>
-  ${sectionTitle('Proponowany początek','Układ do dyskusji')}
-  <div class="wireframe"><div class="photo-slot tall">OTWARCIE / ZDJĘCIE NA CAŁĄ STRONĘ<br>Start, meta lub szeroki kadr całej ekipy.<br>Wybór z archiwum — jeszcze nie wybrany.</div><div class="wire-text"><span class="eyebrow">WSTĘP</span><h2>Od pierwszej dekady<br>do kolejnego pokolenia</h2><p>Krótki głos redakcji: po co wracamy do tej historii i kto ją opowiada. Następnie osobiste słowo od organizatorów.</p></div><div class="photo-slot">DETAL + PODPIS<br>Numer startowy, trofeum, archiwalny identyfikator.</div></div>
+  const azs = openingTexts.azs;
+  const previousDraft = planning.global?.albumIntro;
+  return `<h1 class="route-title">Otwarcie albumu</h1>
+  <p class="muted">Wpisane wstępy pojawią się w podglądzie. Pola zapisują się w tej przeglądarce i trafiają do eksportu notatek.</p>
+  <a class="button secondary" href="#podglad">Zobacz podgląd albumu</a>
+  <ol class="opening-plan" aria-label="Kolejność otwarcia albumu">
+    <li class="panel">
+      <h2>Grafika otwierająca</h2>
+      <div class="photo-slot">Miejsce na grafikę</div>
+      ${field('global','albumCoverIdeas','Propozycje grafiki','Np. zdjęcie z trasy, kolaż z archiwum albo ilustracja. Wpisz nazwy plików lub linki.')}
+    </li>
+    <li class="panel">
+      <h2>Słowo od AZS</h2>
+      ${field('global',azs.key,azs.author,'Miejsce na krótki wstęp.')}
+    </li>
+    <li class="panel">
+      <h2>Od autorów</h2>
+      ${openingTexts.authors.map(({key,author})=>field('global',key,author,'Miejsce na krótki tekst.')).join('')}
+    </li>
+  </ol>
+  <div class="planning"><div class="fields-grid">
+    ${field('global','intro','Uwagi do otwarcia','Ustalenia redakcyjne i zadania.')}
+    ${previousDraft?`<p class="source-note field wide">Wcześniejszy wspólny szkic jest dostępny poniżej. Możecie przenieść wybrane fragmenty do odpowiednich pól wstępu.</p>${field('global','albumIntro','Wcześniejszy wspólny szkic')}`:''}
+  </div></div>
   ${sectionTitle('Rytm rozdziału sezonowego','Wariant roboczy: 4–6 stron / sezon')}
   <div class="two-col"><div class="panel"><h3>Pierwsza rozkładówka</h3><ol><li>Duże zdjęcie i rok sezonu.</li><li>Krótka kronika oparta na relacjach NTN.</li><li>Jedno wspomnienie bohatera z portretem.</li></ol></div><div class="panel"><h3>Kolejna rozkładówka</h3><ol><li>Top 10 SL/GS K i M oraz rankingi uczelni.</li><li>Selekcja scen sportowych i z życia ekipy.</li><li>Podpisy z miejscem, datą i nazwiskami.</li></ol></div></div>
   <p class="source-note">Objętość i termin wydania nie są ustalone. Ten układ służy do planowania; zakres zdjęć oraz rozkład stron zmienimy po zebraniu materiałów.</p>
   ${sectionTitle('Co bierzemy z pierwszego albumu?','Analiza wzorca: 60 stron PDF')}
-  <div class="panel"><p>Wzorzec łączy edytorial, kroniki sezonów, „kartę sławy” z wynikami, fotograficzne rozkładówki, tabelę medalową i osobiste wspomnienia w „Gadających głowach”. Nowy tom zachowuje ten rytm, a historie i rozmówców przypisujemy już przy zbieraniu materiałów do sezonów.</p><p class="source-note">Źródło: album X-lecia AZS Winter Cup, 2013; PDF s. 4, 6, 8–39 i 48–57. Oryginał w plikach użytkownika, nie jest dołączany do publikacji.</p></div>
-  <div class="planning"><div class="fields-grid">${field('global','intro','Wasz wstęp / uwagi do otwarcia','Autor wstępu, sceny otwierające, pomysły na fotografie.')}${field('global','albumIntro','Tekst wstępu do albumu','Ten tekst pojawi się w podglądzie albumu. Pomysły i uwagi zachowaj w polu powyżej.')}</div></div>`;
+  <div class="panel"><p>Wzorzec łączy edytorial, kroniki sezonów, „kartę sławy” z wynikami, fotograficzne rozkładówki, tabelę medalową i osobiste wspomnienia w „Gadających głowach”. Nowy tom zachowuje ten rytm, a historie i rozmówców przypisujemy już przy zbieraniu materiałów do sezonów.</p><p class="source-note">Źródło: album X-lecia AZS Winter Cup, 2013; PDF s. 4, 6, 8–39 i 48–57. Oryginał w plikach użytkownika, nie jest dołączany do publikacji.</p></div>`;
 }
 function interviewsPage() {
   const people=interviewPeople();
