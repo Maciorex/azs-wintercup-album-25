@@ -2,15 +2,16 @@
 const D = window.ALBUM_DATA;
 const main = document.querySelector('#main');
 const storageKey = 'azs-wintercup-album25-planning-v1';
-const layoutFields = {
-  layoutTitle:{label:'Podtytuł sezonu (opcjonalnie)',hint:'Krótki dopisek do nagłówka edycji',type:'title'},
-  layoutHero:{label:'Zdjęcie 01 · otwarcie',hint:'Który kadr? Wpisz nazwę pliku lub link, osoby i pomysł na podpis.',type:'photo'},
-  layoutStory:{label:'Tekst · kronika sezonu',hint:'Co opowiemy? Główne wydarzenia, sceny i odnośniki do relacji NTN.',type:'text'},
-  layoutAction:{label:'Zdjęcie 02 · sport',hint:'Przejazd, meta lub podium. Kadr / link / podpis.',type:'photo'},
-  layoutMemory:{label:'Wspomnienie / cytat',hint:'Czyja historia? Bohater, temat rozmowy i wybrany fragment.',type:'memory'},
-  layoutPortrait:{label:'Zdjęcie 03 · ludzie',hint:'Portret lub ekipa. Kadr / link / podpis.',type:'photo'},
-  layoutRanking:{label:'Ranking wyników',hint:'Uwagi do tabel: układ, podpisy, wyróżnienia. Wyniki są już w materiałach sezonu.',type:'rankings'}
-};
+const chapterPhotos = [
+  {key:'layoutHero', label:'Otwarcie'},
+  {key:'layoutAction', label:'Kronika sezonu'},
+  {key:'layoutPortrait', label:'Wspomnienie'}
+];
+const earlierPageNotes = [
+  {key:'layoutStory', label:'Uwagi do kroniki'},
+  {key:'layoutRanking', label:'Uwagi do karty wyników'},
+  {key:'layoutMemory', label:'Uwagi do wspomnienia'}
+];
 const interviewFields = ['personName','interviewStatus','interviewLead','interviewDate','interviewTopics','interviewQuestions','interviewNotes','interviewQuotes','interviewFollowup'];
 const interviewStatuses = ['Do zaproszenia','Zaproszenie wysłane','Termin ustalony','Rozmowa odbyta','Opracowanie wywiadu','Gotowe'];
 const interviewSeeds = [
@@ -31,17 +32,17 @@ const openingTexts = {
   ]
 };
 const publicationFields = ['albumQuote','albumQuoteAuthor','albumCaption1','albumCaption2','albumCaption3','albumIntro','albumAnniversary',openingTexts.azs.key,...openingTexts.authors.map(({key})=>key)];
-const allowedFields = ['angle','writer','status','interviewees','questions','memories','draft','photos','todo','intro','albumCoverIdeas','hallRules','hallNotes','teamNotes','anniversary',...Object.keys(layoutFields),...interviewFields,...publicationFields];
+const allowedFields = ['angle','writer','status','interviewees','questions','memories','draft','photos','todo','intro','albumCoverIdeas','hallRules','hallNotes','teamNotes','anniversary','layoutTitle',...chapterPhotos.map(({key})=>key),...earlierPageNotes.map(({key})=>key),...interviewFields,...publicationFields];
 const chapterPages = [
-  {id:'opening', title:'Otwarcie sezonu', slots:['layoutHero','layoutTitle']},
-  {id:'story', title:'Kronika i sport', slots:['layoutStory','layoutAction']},
-  {id:'results', title:'Karta wyników', slots:['layoutRanking']},
-  {id:'memory', title:'Ludzie i wspomnienia', slots:['layoutMemory','layoutPortrait']}
+  {id:'opening', title:'Otwarcie sezonu'},
+  {id:'story', title:'Kronika i sport'},
+  {id:'results', title:'Karta wyników'},
+  {id:'memory', title:'Ludzie i wspomnienia'}
 ];
 const categoryLabels = {GS_K:'Gigant · kobiety',SL_K:'Slalom · kobiety',GS_M:'Gigant · mężczyźni',SL_M:'Slalom · mężczyźni',TEAM_K:'Uczelnie · kobiety',TEAM_M:'Uczelnie · mężczyźni'};
 const categoryOrder = Object.keys(categoryLabels);
-const seasonTabs = [{id:'uklad',label:'Układ'},{id:'tresc',label:'Treść i notatki'},{id:'archiwum',label:'Archiwum i wiedza'},{id:'podglad',label:'Podgląd'}];
-const seasonTabAliases = {uklad:'uklad',tresc:'tresc',plan:'tresc',archiwum:'archiwum',wyniki:'archiwum',relacje:'archiwum',galerie:'archiwum',podglad:'podglad'};
+const seasonTabs = [{id:'tresc',label:'Treść i notatki'},{id:'podglad',label:'Podgląd'},{id:'archiwum',label:'Archiwum i wiedza'}];
+const seasonTabAliases = {uklad:'podglad',tresc:'tresc',plan:'tresc',archiwum:'archiwum',wyniki:'archiwum',relacje:'archiwum',galerie:'archiwum',podglad:'podglad'};
 let planning = {};
 let activeCategory = 'GS_K';
 let pendingSeasonTabFocus = null;
@@ -238,39 +239,11 @@ function eventTable(s) {
   if(!s.events.length) return '<div class="empty">Kalendarz sezonu do odtworzenia z komunikatów organizatora.</div>';
   return `<div class="table-wrap"><table class="edition-table"><thead><tr><th scope="col">Data / zawody</th><th scope="col">Dokumentacja sportowa</th><th scope="col">Galerie tej edycji</th></tr></thead><tbody>${s.events.map(ev=>{const pe=s.photoEditions.find(p=>p.label===ev.label);const galleries=(pe?.gallery_urls||[]).map(u=>s.galleries.find(g=>g.url===u)).filter(Boolean);return `<tr><td>${e(ev.label)}${ev.notes?`<span class="metadata">${e(Array.isArray(ev.notes)?ev.notes.join(' '):ev.notes)}</span>`:''}</td><td>${(ev.results || []).map(r=>link(r.url,r.title,'gallery-link')).join('')}</td><td>${galleries.length?galleries.map(g=>`${link(g.url,g.platform,'gallery-link')}<span class="metadata">${e(galleryStatus(g))}</span>`).join(''):'<span class="pending-label">Brak przypisanego albumu — uzupełnić z archiwum</span>'}</td></tr>`;}).join('')}</tbody></table></div><p class="source-note">${link('https://wintercup.pl/wyniki/','Kalendarz według oficjalnego archiwum wyników')}. Galerie poniżej zachowują nazwy z archiwów zdjęć; niepewne przypisania wymagają uzgodnienia.</p>`;
 }
-function layoutCompletion(s) {
-  return `${Object.keys(layoutFields).filter(key=>planning[s.id]?.[key]?.trim()).length}/${Object.keys(layoutFields).length} pól uzupełnionych`;
-}
 function chapterTitle(season) {
   return `Edycja ${season.roman} – sezon ${season.fullLabel}`;
 }
-function layoutSlot(s,key) {
-  const f=layoutFields[key],id=`${s.id}-${key}`,value=planning[s.id]?.[key] || '';
-  const rankings=f.type==='rankings'?`<p class="layout-slot-hint">Top 10 SL i GS oraz klasyfikacje uczelni — osobno kobiety i mężczyźni.</p><div class="ranking-mini-grid" aria-label="Miejsce na sześć klasyfikacji">${categoryOrder.map(c=>`<span>${e(categoryLabels[c])}</span>`).join('')}</div>`:'';
-  const attrs=`id="${e(id)}" data-scope="${e(s.id)}" data-field="${e(key)}" placeholder="${e(f.hint)}"`;
-  return `<div class="layout-slot layout-slot-${f.type} ${key==='layoutHero'?'layout-slot-hero':''}"><label for="${e(id)}">${e(f.label)}</label>${rankings}${f.type==='title'?`<input ${attrs} value="${e(value)}">`:`<textarea ${attrs} rows="3">${e(value)}</textarea>`}</div>`;
-}
-function seasonLayout(s) {
-  return `<section id="uklad" class="season-layout">${sectionTitle('Układ stron albumu','Wspólna makieta dla wszystkich sezonów')}
-    <p class="layout-intro">Na otwarcie wybierzcie jeden duży kadr. Za nim są kronika, karta wyników i wspomnienia.</p>
-    <p id="layout-completion" role="status">${e(layoutCompletion(s))}</p>
-    <div class="album-spread">
-      ${chapterPages.map((page, i) => {
-        const number = String(i + 1).padStart(2,'0');
-        const title = page.id === 'opening' ? chapterTitle(s) : page.title;
-        return `<article class="album-page" aria-label="Strona ${i + 1}: ${e(title)}">
-          <header class="album-page-header"><span>SEZON ${e(s.label)}</span><span>${number} / ${String(chapterPages.length).padStart(2,'0')}</span></header>
-          <h3 class="${page.id === 'opening' ? 'album-season-title' : ''}">${e(title)}</h3>
-          <div class="album-page-content">${page.slots.map(key => layoutSlot(s,key)).join('')}</div>
-          <div class="album-page-footer">${e(s.label)}<span>${number}</span></div>
-        </article>`;
-      }).join('')}
-    </div>
-    <p class="source-note">W polach „Zdjęcie” wpiszcie nazwy plików lub linki do kadrów. Dopiski zapisują się w tej przeglądarce i trafiają do eksportu notatek. <a href="#${e(s.id)}:podglad">Zobacz podgląd rozdziału</a></p>
-  </section>`;
-}
 function seasonTab(section) {
-  return Object.hasOwn(seasonTabAliases,section)?seasonTabAliases[section]:'uklad';
+  return Object.hasOwn(seasonTabAliases,section)?seasonTabAliases[section]:'tresc';
 }
 function openSeasonTab(button) {
   const s=D.seasons.find(s=>s.id===location.hash.slice(1).split(':')[0]);
@@ -286,19 +259,59 @@ function seasonArchive(s) {
   <section id="relacje">${sectionTitle('Co działo się w tym sezonie?','Streszczenia redakcyjne + oryginały NTN')}${articleCards(s.articles)}${s.articleIndex.length?`<details class="panel"><summary>Więcej odnalezionych materiałów NTN (${s.articleIndex.length})</summary><ul class="link-list">${s.articleIndex.map(a=>`<li>${link(a.url,a.title)}<small>${e(a.published || a.date || '')} · indeks uzupełniający; nie każdy materiał ma opracowane streszczenie</small></li>`).join('')}</ul></details>`:''}</section>
   <section id="galerie">${sectionTitle('Edycje i zdjęcia','Najpierw kalendarz, potem albumy')}${eventTable(s)}${sectionTitle('Katalog galerii','Link ≠ gotowy wybór zdjęć do druku')}${galleryTable(s)}</section>`;
 }
+function seasonContent(s) {
+  const photoFields = chapterPhotos.map(({key,label}, index)=>{
+    const number=index+1;
+    return `<fieldset class="chapter-photo-fields">
+      <legend>Zdjęcie 0${number} · ${e(label)}</legend>
+      ${field(s.id,key,`Kadr zdjęcia 0${number}`,'Nazwa pliku, link lub opis kadru.','textarea')}
+      ${field(s.id,`albumCaption${number}`,`Podpis zdjęcia 0${number}`,'Osoby, miejsce, data i autor fotografii.','input')}
+    </fieldset>`;
+  }).join('');
+  return `<section class="planning season-content" aria-labelledby="${s.id}-content-heading">
+    <div class="proof-controls">
+      <h2 id="${s.id}-content-heading">Treść rozdziału</h2>
+      <a class="button secondary" href="#${s.id}:podglad">Zobacz podgląd →</a>
+    </div>
+    <div class="fields-grid">
+      ${field(s.id,'draft','Szkic tekstu do albumu','Tekst pojawi się na stronie kroniki sezonu.')}
+      ${field(s.id,'layoutTitle','Podtytuł sezonu (opcjonalnie)','Krótki dopisek do nagłówka edycji.','input')}
+      ${field(s.id,'writer','Autor / osoba prowadząca','Ty / Antoni / do ustalenia','input')}
+      ${field(s.id,'albumQuote','Wspomnienie / cytat do albumu','Fragment na ostatnią stronę rozdziału.')}
+      ${field(s.id,'albumQuoteAuthor','Autor wspomnienia / cytatu','Imię i nazwisko','input')}
+      <details class="chapter-detail-fields">
+        <summary>Zdjęcia i podpisy</summary>
+        ${photoFields}
+        ${field(s.id,'photos','Dodatkowe propozycje zdjęć','Album, nazwa pliku albo opis zdjęcia.')}
+      </details>
+    </div>
+  </section>`;
+}
 function seasonNotes(s) {
   const suggestedPeople=unique(s.articles.flatMap(a=>a.people || [])).slice(0,10);
   const angles=unique(s.articles.flatMap(a=>a.story_angles || [])).slice(0,4);
   const gaps=unique([...s.resultGaps,...s.articleGaps,...s.photoGaps]);
-  return `<section id="plan">${sectionTitle('Co chcemy opowiedzieć?','Pomysły do rozmowy, nie gotowy tekst')}
-  <div class="two-col"><div class="panel"><h3>Tropy z przeczytanych relacji</h3>${angles.length?list(angles):'<p>Po lekturze zapiszcie najważniejszy konflikt sportowy, przełom albo scenę z tego sezonu.</p>'}${suggestedPeople.length?`<p class="source-note">Nazwiska pojawiające się w materiałach: ${suggestedPeople.map(e).join(', ')}.</p>`:''}<p class="source-note">To propozycje tematów, które wymagają Waszej pamięci i rozmów z uczestnikami.</p>${s.interviewCandidates.length?`<p class="source-note">Z Waszej kolejki rozmów: ${s.interviewCandidates.map(e).join(', ')}. Przypisanie do sezonu do ustalenia.</p>`:''}${s.editorialQuestions.length?`<details><summary>Pytania robocze do rozmów</summary>${list(s.editorialQuestions)}</details>`:''}</div><div class="panel"><h3>Do uzupełnienia w archiwum</h3>${gaps.length?list(gaps.slice(0,5)):'<p>Źródła znalezione. Kolejny etap: korekta, wspomnienia i wybór zdjęć.</p>'}${gaps.length>5?`<details><summary>Pozostałe braki (${gaps.length-5})</summary>${list(gaps.slice(5))}</details>`:''}</div></div>
-  <div class="planning"><h3>Notatnik sezonu</h3><p class="source-note">Dopiski zapisują się lokalnie. Eksportuj notatki przed zmianą urządzenia lub przekazaniem ich Antoniemu.</p><div class="fields-grid">${field(s.id,'angle','Roboczy tytuł / główny temat','Co wyróżnia ten sezon?','input')}${field(s.id,'writer','Autor / osoba prowadząca','Ty / Antoni / do ustalenia','input')}${field(s.id,'status','Etap pracy','','select')}${seasonInterviewField(s)}${field(s.id,'memories','Luźne wspomnienia','Skojarzenia, sceny, anegdoty. Nie trzeba układać ich w tekst.')}${field(s.id,'questions','Pytania do bohaterów','Co było stawką? Co pamiętasz spoza trasy? Kto ma inną wersję tej historii?')}${field(s.id,'draft','Szkic tekstu do albumu','Miejsce na pierwszą wersję — po obejrzeniu źródeł i rozmowach.')}${field(s.id,'albumQuote','Wspomnienie / cytat do albumu','Wybrany fragment do pokazania w podglądzie. Pytania i luźne notatki pozostają w swoich polach.')}${field(s.id,'albumQuoteAuthor','Autor wspomnienia / cytatu','Imię i nazwisko','input')}<details class="proof-caption-fields"><summary>Podpisy zdjęć do albumu</summary><div class="fields-grid">${[1,2,3].map(n=>field(s.id,`albumCaption${n}`,`Podpis zdjęcia 0${n}`,'Osoby, miejsce, data i autor fotografii.','input')).join('')}</div></details>${field(s.id,'photos','Wybór zdjęć i podpisy','Album / nazwa pliku / kto jest na zdjęciu / gdzie i kiedy / autor.')}${field(s.id,'todo','Konkretne zadania','Co / kto / do kiedy. Np. Michał — odzyskać pełną galerię finału.')}</div></div></section>`;
+  const pageNotes=earlierPageNotes.filter(({key})=>planning[s.id]?.[key]?.trim());
+  return `${seasonContent(s)}
+  <section id="plan">
+    ${sectionTitle('Notatnik sezonu')}
+    <div class="planning fields-grid">
+      ${field(s.id,'angle','Roboczy tytuł / główny temat','Co wyróżnia ten sezon?','input')}
+      ${field(s.id,'status','Etap pracy','','select')}
+      ${seasonInterviewField(s)}
+      ${field(s.id,'memories','Luźne wspomnienia','Skojarzenia, sceny, anegdoty. Nie trzeba układać ich w tekst.')}
+      ${field(s.id,'questions','Pytania do bohaterów','Co było stawką? Co pamiętasz spoza trasy? Kto ma inną wersję tej historii?')}
+      ${field(s.id,'todo','Konkretne zadania','Co / kto / do kiedy. Np. Michał — odzyskać pełną galerię finału.')}
+      ${pageNotes.length?`<details class="chapter-detail-fields"><summary>Uwagi do poszczególnych stron</summary>${pageNotes.map(({key,label})=>field(s.id,key,label)).join('')}</details>`:''}
+    </div>
+    <div class="two-col"><div class="panel"><h3>Tropy z przeczytanych relacji</h3>${angles.length?list(angles):'<p>Po lekturze zapiszcie najważniejszy konflikt sportowy, przełom albo scenę z tego sezonu.</p>'}${suggestedPeople.length?`<p class="source-note">Nazwiska pojawiające się w materiałach: ${suggestedPeople.map(e).join(', ')}.</p>`:''}${s.interviewCandidates.length?`<p class="source-note">Z Waszej kolejki rozmów: ${s.interviewCandidates.map(e).join(', ')}. Przypisanie do sezonu do ustalenia.</p>`:''}${s.editorialQuestions.length?`<details><summary>Pytania robocze do rozmów</summary>${list(s.editorialQuestions)}</details>`:''}</div><div class="panel"><h3>Do uzupełnienia w archiwum</h3>${gaps.length?list(gaps.slice(0,5)):'<p>Źródła znalezione. Kolejny etap: korekta, wspomnienia i wybór zdjęć.</p>'}${gaps.length>5?`<details><summary>Pozostałe braki (${gaps.length-5})</summary>${list(gaps.slice(5))}</details>`:''}</div></div>
+  </section>`;
 }
-function seasonPage(s,selected='uklad') {
+function seasonPage(s,selected='tresc') {
   const index=D.seasons.indexOf(s);
-  const content=selected==='uklad'?seasonLayout(s):selected==='tresc'?seasonNotes(s):selected==='podglad'?seasonProof(s):seasonArchive(s);
+  const content=selected==='tresc'?seasonNotes(s):selected==='podglad'?seasonProof(s):seasonArchive(s);
   return `<header class="season-head"><div><span class="eyebrow">KARTA SEZONU / ${e(s.roman)} EDYCJA</span><h1>${e(s.label)}</h1><p class="description">${e(s.workingAngle || 'Kronika wyników i punkt wyjścia do wspomnień. Przejrzyj materiały, potem dopisz, co warto opowiedzieć.')}</p><span class="pill plan">${e(planning[s.id]?.status || 'Zbieramy materiały')}</span></div><div class="season-number" aria-hidden="true">${e(s.roman)}</div></header>
-  <div class="season-tabs" role="tablist" aria-label="Widok sezonu">${seasonTabs.map((tab,i)=>`<button type="button" role="tab" id="${s.id}-tab-${tab.id}" data-season-tab="${tab.id}" aria-selected="${tab.id===selected}" aria-controls="${s.id}-panel-${tab.id}" tabindex="${tab.id===selected?0:-1}"><span class="season-tab-number" aria-hidden="true">0${i+1}</span><span>${e(tab.label)}</span></button>`).join('')}</div>
+  <div class="season-tabs" role="tablist" aria-label="Widok sezonu">${seasonTabs.map(tab=>`<button type="button" role="tab" id="${s.id}-tab-${tab.id}" data-season-tab="${tab.id}" aria-selected="${tab.id===selected}" aria-controls="${s.id}-panel-${tab.id}" tabindex="${tab.id===selected?0:-1}">${e(tab.label)}</button>`).join('')}</div>
   ${seasonTabs.map(tab=>`<div class="season-tab-panel" role="tabpanel" id="${s.id}-panel-${tab.id}" aria-labelledby="${s.id}-tab-${tab.id}" tabindex="0" ${tab.id===selected?'':'hidden'}>${tab.id===selected?content:''}</div>`).join('')}
   <nav class="previous-next" aria-label="Sąsiednie sezony">${index>0?`<a href="#${D.seasons[index-1].id}:${selected}">← ${e(D.seasons[index-1].label)}</a>`:'<a href="#start">← Przegląd</a>'}${index<D.seasons.length-1?`<a href="#${D.seasons[index+1].id}:${selected}">${e(D.seasons[index+1].label)} →</a>`:'<a href="#jubileusz">Rozdział jubileuszowy →</a>'}</nav>`;
 }
@@ -334,7 +347,7 @@ function proofChapter(s) {
   return `<article class="proof-chapter" aria-label="Podgląd rozdziału ${e(s.label)}">${pages}</article>`;
 }
 function proofControls(s) {
-  return `<div class="proof-controls"><div><span class="eyebrow">PODGLĄD DO KOREKTY</span><h2>${s?`Rozdział ${e(s.label)}`:'Cały album'}</h2></div><div class="proof-actions"><button data-proof-print>Drukuj / zapisz PDF</button><button class="secondary" data-proof-html>Pobierz podgląd HTML ↓</button></div></div><p class="proof-help">Podgląd korzysta z wpisanych tekstów, podpisów i prawdziwych wyników. Puste miejsca pokazują brakujące materiały. Zdjęcia zastępują ramki do czasu przypisania plików. Roboczy wydruk ma format poprzedniego albumu: 220 × 250 mm; długi tekst przechodzi na kolejne strony. Projekt graficzny, typografię i parametry PDF dopasujemy do wytycznych.${s?` <a href="#${s.id}:tresc">Edytuj treść →</a> · <a href="#${s.id}:uklad">Zmień układ →</a>`:''}</p>`;
+  return `<div class="proof-controls"><div><span class="eyebrow">PODGLĄD DO KOREKTY</span><h2>${s?`Rozdział ${e(s.label)}`:'Cały album'}</h2></div><div class="proof-actions"><button data-proof-print>Drukuj / zapisz PDF</button><button class="secondary" data-proof-html>Pobierz podgląd HTML ↓</button></div></div><p class="proof-help">Wydruk roboczy ma format 220 × 250 mm. Ramki wskazują miejsca na zdjęcia, a dłuższe teksty przechodzą na kolejne strony.${s?` <a href="#${s.id}:tresc">Edytuj treść →</a>`:''}</p>`;
 }
 function seasonProof(s) {
   return `<section class="proof-workspace">${proofControls(s)}<div class="proof-document" data-output-name="azs-wintercup-rozdzial-${e(s.label.replace('/','-'))}.html" data-output-title="AZS Winter Cup — rozdział ${e(s.label)}">${proofChapter(s)}</div></section>`;
@@ -557,7 +570,6 @@ main.addEventListener('input',ev=>{
   const t=ev.target;if(!t.dataset.field)return;
   const {scope,field:key}=t.dataset;if(!allowedFields.includes(key))return;
   if(!planning[scope])planning[scope]={};planning[scope][key]=t.value;save();
-  if(Object.hasOwn(layoutFields,key)){const s=D.seasons.find(s=>s.id===scope);if(s)document.querySelector('#layout-completion').textContent=layoutCompletion(s);}
   if (key === 'interviewees') {
     const season = D.seasons.find(s => s.id === scope);
     if (season) document.querySelector('#season-interview-links').innerHTML = seasonInterviewLinks(season);
