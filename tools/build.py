@@ -34,7 +34,8 @@ elif isinstance(article_index, dict):
     for row in article_index.get('seasons', []):
         im[row['season']] = row.get('articles', [])
 
-roman = ['XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI','XXII','XXIII','XXIV']
+# Numeracja redakcyjna albumu: sezon 2012/2013 to edycja XII.
+roman = ['XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI','XXII','XXIII','XXIV','XXV']
 seasons = []
 for i, year in enumerate(range(2012, 2026)):
     key = f'{year}/{str(year+1)[-2:]}'
@@ -43,7 +44,7 @@ for i, year in enumerate(range(2012, 2026)):
     first = season_articles[0] if season_articles else {}
     angles = first.get('story_angles', [])
     seasons.append({
-        'id': 's' + key.replace('/', '-'), 'label': key, 'roman': roman[i],
+        'id': 's' + key.replace('/', '-'), 'label': key, 'fullLabel': f'{year}/{year + 1}', 'roman': roman[i],
         'classifications': r.get('classifications', []), 'resultGaps': r.get('gaps', []),
         'events': em.get(key, {}).get('events', []),
         'articles': season_articles, 'articleGaps': a.get('gaps', []),

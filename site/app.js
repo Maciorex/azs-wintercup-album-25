@@ -3,7 +3,7 @@ const D = window.ALBUM_DATA;
 const main = document.querySelector('#main');
 const storageKey = 'azs-wintercup-album25-planning-v1';
 const layoutFields = {
-  layoutTitle:{label:'Tytuł sezonu',hint:'Roboczy tytuł otwierający rozdział',type:'title'},
+  layoutTitle:{label:'Podtytuł sezonu (opcjonalnie)',hint:'Krótki dopisek do nagłówka edycji',type:'title'},
   layoutHero:{label:'Zdjęcie 01 · otwarcie',hint:'Który kadr? Wpisz nazwę pliku lub link, osoby i pomysł na podpis.',type:'photo'},
   layoutStory:{label:'Tekst · kronika sezonu',hint:'Co opowiemy? Główne wydarzenia, sceny i odnośniki do relacji NTN.',type:'text'},
   layoutAction:{label:'Zdjęcie 02 · sport',hint:'Przejazd, meta lub podium. Kadr / link / podpis.',type:'photo'},
@@ -31,19 +31,13 @@ const openingTexts = {
   ]
 };
 const publicationFields = ['albumQuote','albumQuoteAuthor','albumCaption1','albumCaption2','albumCaption3','albumIntro','albumAnniversary',openingTexts.azs.key,...openingTexts.authors.map(({key})=>key)];
-const allowedFields = ['angle','writer','status','interviewees','questions','memories','draft','photos','todo','intro','albumCoverIdeas','hallRules','hallNotes','teamNotes','anniversary','layoutTemplate',...Object.keys(layoutFields),...interviewFields,...publicationFields];
-const layoutTemplates = {
-  spread:{label:'2 strony · rozkładówka',pages:[
-    {title:'Otwarcie i kronika',slots:['layoutTitle','layoutHero','layoutStory']},
-    {title:'Ludzie i wyniki',slots:['layoutMemory','layoutAction','layoutPortrait','layoutRanking']}
-  ]},
-  chapter:{label:'4 strony · rozdział',pages:[
-    {title:'Otwarcie sezonu',slots:['layoutTitle','layoutHero']},
-    {title:'Kronika i sport',slots:['layoutStory','layoutAction']},
-    {title:'Karta wyników',slots:['layoutRanking']},
-    {title:'Ludzie i wspomnienia',slots:['layoutMemory','layoutPortrait']}
-  ]}
-};
+const allowedFields = ['angle','writer','status','interviewees','questions','memories','draft','photos','todo','intro','albumCoverIdeas','hallRules','hallNotes','teamNotes','anniversary',...Object.keys(layoutFields),...interviewFields,...publicationFields];
+const chapterPages = [
+  {id:'opening', title:'Otwarcie sezonu', slots:['layoutHero','layoutTitle']},
+  {id:'story', title:'Kronika i sport', slots:['layoutStory','layoutAction']},
+  {id:'results', title:'Karta wyników', slots:['layoutRanking']},
+  {id:'memory', title:'Ludzie i wspomnienia', slots:['layoutMemory','layoutPortrait']}
+];
 const categoryLabels = {GS_K:'Gigant · kobiety',SL_K:'Slalom · kobiety',GS_M:'Gigant · mężczyźni',SL_M:'Slalom · mężczyźni',TEAM_K:'Uczelnie · kobiety',TEAM_M:'Uczelnie · mężczyźni'};
 const categoryOrder = Object.keys(categoryLabels);
 const seasonTabs = [{id:'uklad',label:'Układ'},{id:'tresc',label:'Treść i notatki'},{id:'archiwum',label:'Archiwum i wiedza'},{id:'podglad',label:'Podgląd'}];
@@ -247,20 +241,32 @@ function eventTable(s) {
 function layoutCompletion(s) {
   return `${Object.keys(layoutFields).filter(key=>planning[s.id]?.[key]?.trim()).length}/${Object.keys(layoutFields).length} pól uzupełnionych`;
 }
-function layoutSlot(s,key,compactPhotos) {
+function chapterTitle(season) {
+  return `Edycja ${season.roman} – sezon ${season.fullLabel}`;
+}
+function layoutSlot(s,key) {
   const f=layoutFields[key],id=`${s.id}-${key}`,value=planning[s.id]?.[key] || '';
   const rankings=f.type==='rankings'?`<p class="layout-slot-hint">Top 10 SL i GS oraz klasyfikacje uczelni — osobno kobiety i mężczyźni.</p><div class="ranking-mini-grid" aria-label="Miejsce na sześć klasyfikacji">${categoryOrder.map(c=>`<span>${e(categoryLabels[c])}</span>`).join('')}</div>`:'';
   const attrs=`id="${e(id)}" data-scope="${e(s.id)}" data-field="${e(key)}" placeholder="${e(f.hint)}"`;
-  return `<div class="layout-slot layout-slot-${f.type} ${key==='layoutHero'?'layout-slot-hero':''} ${compactPhotos && ['layoutAction','layoutPortrait'].includes(key)?'layout-slot-half':''}"><label for="${e(id)}">${e(f.label)}</label>${rankings}${f.type==='title'?`<input ${attrs} value="${e(value)}">`:`<textarea ${attrs} rows="3">${e(value)}</textarea>`}</div>`;
+  return `<div class="layout-slot layout-slot-${f.type} ${key==='layoutHero'?'layout-slot-hero':''}"><label for="${e(id)}">${e(f.label)}</label>${rankings}${f.type==='title'?`<input ${attrs} value="${e(value)}">`:`<textarea ${attrs} rows="3">${e(value)}</textarea>`}</div>`;
 }
 function seasonLayout(s) {
-  const selected=Object.hasOwn(layoutTemplates,planning[s.id]?.layoutTemplate)?planning[s.id].layoutTemplate:'spread';
-  const template=layoutTemplates[selected];
-  return `<section id="uklad" class="season-layout">${sectionTitle('Układ stron albumu','Edytowalna makieta / każdy sezon osobno')}
-    <p class="layout-intro">Wybierz przykładowy układ i wpisz w okienkach, co tu trafi: zdjęcie, tekst lub wspomnienie. Każdy wariant ma miejsce na ranking wyników. Zmiana wariantu zachowuje wpisaną zawartość.</p>
-    <div class="layout-toolbar"><div class="layout-options" role="group" aria-label="Wariant układu stron">${Object.entries(layoutTemplates).map(([key,t])=>`<button data-layout="${key}" aria-pressed="${key===selected}">${e(t.label)}</button>`).join('')}</div><span id="layout-completion" role="status">${e(layoutCompletion(s))}</span></div>
-    <div class="album-spread" data-template="${selected}">${template.pages.map((page,i)=>`<article class="album-page" aria-label="Strona ${i+1}: ${e(page.title)}"><header class="album-page-header"><span>SEZON ${e(s.label)}</span><span>${String(i+1).padStart(2,'0')} / ${String(template.pages.length).padStart(2,'0')}</span></header><h3>${e(page.title)}</h3><div class="album-page-content">${page.slots.map(key=>layoutSlot(s,key,selected==='spread')).join('')}</div><div class="album-page-footer">${e(s.label)}<span>${String(i+1).padStart(2,'0')}</span></div></article>`).join('')}</div>
-    <p class="source-note">To plan zawartości stron. Nazwy plików, linki i podpisy wpisujcie w polach „Zdjęcie”. Układ i dopiski zapisują się w tej przeglądarce oraz trafiają do eksportu notatek. <a href="#${e(s.id)}:archiwum">Zobacz tabele wyników tego sezonu →</a></p>
+  return `<section id="uklad" class="season-layout">${sectionTitle('Układ stron albumu','Wspólna makieta dla wszystkich sezonów')}
+    <p class="layout-intro">Na otwarcie wybierzcie jeden duży kadr. Za nim są kronika, karta wyników i wspomnienia.</p>
+    <p id="layout-completion" role="status">${e(layoutCompletion(s))}</p>
+    <div class="album-spread">
+      ${chapterPages.map((page, i) => {
+        const number = String(i + 1).padStart(2,'0');
+        const title = page.id === 'opening' ? chapterTitle(s) : page.title;
+        return `<article class="album-page" aria-label="Strona ${i + 1}: ${e(title)}">
+          <header class="album-page-header"><span>SEZON ${e(s.label)}</span><span>${number} / ${String(chapterPages.length).padStart(2,'0')}</span></header>
+          <h3 class="${page.id === 'opening' ? 'album-season-title' : ''}">${e(title)}</h3>
+          <div class="album-page-content">${page.slots.map(key => layoutSlot(s,key)).join('')}</div>
+          <div class="album-page-footer">${e(s.label)}<span>${number}</span></div>
+        </article>`;
+      }).join('')}
+    </div>
+    <p class="source-note">W polach „Zdjęcie” wpiszcie nazwy plików lub linki do kadrów. Dopiski zapisują się w tej przeglądarce i trafiają do eksportu notatek. <a href="#${e(s.id)}:podglad">Zobacz podgląd rozdziału</a></p>
   </section>`;
 }
 function seasonTab(section) {
@@ -313,16 +319,19 @@ function proofSheet(s,label,content) {
   return `<section class="proof-sheet"><header class="proof-running-head"><span>AZS WINTER CUP / 25 LAT</span><span>${e(s.label)} · ${e(label)}</span></header>${content}</section>`;
 }
 function proofChapter(s) {
-  const notes=planning[s.id] || {};
-  const title=notes.layoutTitle?.trim() || notes.angle?.trim() || `Sezon ${s.label}`;
-  const opening=`<div class="proof-chapter-heading"><span class="eyebrow">${e(s.roman)} EDYCJA / ${e(s.label)}</span><h2>${e(title)}</h2>${notes.writer?`<p class="proof-byline">Tekst: ${e(notes.writer)}</p>`:''}</div>${proofPhoto(s,1,true)}`;
+  const notes = planning[s.id] || {};
+  const subtitle = notes.layoutTitle?.trim();
+  const opening = `
+    <h2>${e(chapterTitle(s))}</h2>
+    ${proofPhoto(s,1,true)}
+    ${subtitle ? `<p class="proof-subtitle">${e(subtitle)}</p>` : ''}
+    ${notes.writer ? `<p class="proof-byline">Tekst: ${e(notes.writer)}</p>` : ''}`;
   const story=`<section class="proof-story"><h3>Kronika sezonu</h3>${proofText(notes.draft,'Tu pojawi się tekst z pola „Szkic tekstu do albumu” w zakładce Treść i notatki.')}</section>`;
-  const memory=`<section class="proof-memory"><h3>Wspomnienie</h3>${notes.albumQuote?.trim()?`<blockquote>${proofText(notes.albumQuote,'')}</blockquote><p class="proof-byline">${notes.albumQuoteAuthor?e(notes.albumQuoteAuthor):'<span class="proof-placeholder">Autor wspomnienia do uzupełnienia.</span>'}</p>`:'<p class="proof-placeholder">Miejsce na wybrane wspomnienie lub cytat. Uzupełnij pole „Wspomnienie / cytat do albumu”.</p>'}</section><div class="proof-photo-pair">${proofPhoto(s,2)}${proofPhoto(s,3)}</div>`;
+  const memory=`<section class="proof-memory"><h3>Wspomnienie</h3>${notes.albumQuote?.trim()?`<blockquote>${proofText(notes.albumQuote,'')}</blockquote><p class="proof-byline">${notes.albumQuoteAuthor?e(notes.albumQuoteAuthor):'<span class="proof-placeholder">Autor wspomnienia do uzupełnienia.</span>'}</p>`:'<p class="proof-placeholder">Miejsce na wybrane wspomnienie lub cytat. Uzupełnij pole „Wspomnienie / cytat do albumu”.</p>'}</section>${proofPhoto(s,3)}`;
   const results=`<section class="proof-results"><h3>Karta wyników · ${e(s.label)}</h3><p class="proof-results-caption">Klasyfikacje końcowe sezonu. Top 10 SL/GS oraz uczelnie kobiet i mężczyzn.</p><div class="proof-results-grid">${categoryOrder.map(category=>proofRanking(s.classifications.find(c=>c.category===category))).join('')}</div><p class="proof-credit">Źródło: oficjalne archiwum wyników AZS Winter Cup. Nazwy i kolejność według dokumentów źródłowych.${s.label==='2016/17'?' W rankingu mężczyzn sklasyfikowano osiem uczelni.':''}</p></section>`;
-  const pages=notes.layoutTemplate==='chapter'
-    ?[proofSheet(s,'Otwarcie',opening),proofSheet(s,'Kronika',story),proofSheet(s,'Wyniki',results),proofSheet(s,'Wspomnienia',memory)]
-    :[proofSheet(s,'Kronika i wspomnienia',opening+story+memory),proofSheet(s,'Wyniki',results)];
-  return `<article class="proof-chapter" aria-label="Podgląd rozdziału ${e(s.label)}">${pages.join('')}</article>`;
+  const content = {opening, story:story + proofPhoto(s,2), results, memory};
+  const pages = chapterPages.map(page => proofSheet(s,page.title,content[page.id])).join('');
+  return `<article class="proof-chapter" aria-label="Podgląd rozdziału ${e(s.label)}">${pages}</article>`;
 }
 function proofControls(s) {
   return `<div class="proof-controls"><div><span class="eyebrow">PODGLĄD DO KOREKTY</span><h2>${s?`Rozdział ${e(s.label)}`:'Cały album'}</h2></div><div class="proof-actions"><button data-proof-print>Drukuj / zapisz PDF</button><button class="secondary" data-proof-html>Pobierz podgląd HTML ↓</button></div></div><p class="proof-help">Podgląd korzysta z wpisanych tekstów, podpisów i prawdziwych wyników. Puste miejsca pokazują brakujące materiały. Zdjęcia zastępują ramki do czasu przypisania plików. Roboczy wydruk ma format poprzedniego albumu: 220 × 250 mm; długi tekst przechodzi na kolejne strony. Projekt graficzny, typografię i parametry PDF dopasujemy do wytycznych.${s?` <a href="#${s.id}:tresc">Edytuj treść →</a> · <a href="#${s.id}:uklad">Zmień układ →</a>`:''}</p>`;
@@ -404,8 +413,13 @@ function introPage() {
     ${field('global','intro','Uwagi do otwarcia','Ustalenia redakcyjne i zadania.')}
     ${previousDraft?`<p class="source-note field wide">Wcześniejszy wspólny szkic jest dostępny poniżej. Możecie przenieść wybrane fragmenty do odpowiednich pól wstępu.</p>${field('global','albumIntro','Wcześniejszy wspólny szkic')}`:''}
   </div></div>
-  ${sectionTitle('Rytm rozdziału sezonowego','Wariant roboczy: 4–6 stron / sezon')}
-  <div class="two-col"><div class="panel"><h3>Pierwsza rozkładówka</h3><ol><li>Duże zdjęcie i rok sezonu.</li><li>Krótka kronika oparta na relacjach NTN.</li><li>Jedno wspomnienie bohatera z portretem.</li></ol></div><div class="panel"><h3>Kolejna rozkładówka</h3><ol><li>Top 10 SL/GS K i M oraz rankingi uczelni.</li><li>Selekcja scen sportowych i z życia ekipy.</li><li>Podpisy z miejscem, datą i nazwiskami.</li></ol></div></div>
+  ${sectionTitle('Rytm rozdziału sezonowego','Wspólny układ')}
+  <div class="panel"><ol>
+    <li>Otwarcie z nazwą edycji, latami sezonu i dużym zdjęciem.</li>
+    <li>Kronika sezonu oparta na relacjach i zdjęcie z zawodów.</li>
+    <li>Karta wyników z sześcioma klasyfikacjami.</li>
+    <li>Wspomnienie rozmówcy i portret lub zdjęcie ekipy.</li>
+  </ol></div>
   <p class="source-note">Objętość i termin wydania nie są ustalone. Ten układ służy do planowania; zakres zdjęć oraz rozkład stron zmienimy po zebraniu materiałów.</p>
   ${sectionTitle('Co bierzemy z pierwszego albumu?','Analiza wzorca: 60 stron PDF')}
   <div class="panel"><p>Wzorzec łączy edytorial, kroniki sezonów, „kartę sławy” z wynikami, fotograficzne rozkładówki, tabelę medalową i osobiste wspomnienia w „Gadających głowach”. Nowy tom zachowuje ten rytm, a historie i rozmówców przypisujemy już przy zbieraniu materiałów do sezonów.</p><p class="source-note">Źródło: album X-lecia AZS Winter Cup, 2013; PDF s. 4, 6, 8–39 i 48–57. Oryginał w plikach użytkownika, nie jest dołączany do publikacji.</p></div>`;
@@ -527,16 +541,6 @@ main.addEventListener('click',ev=>{
   if(ev.target.closest('[data-proof-html]')){downloadProof();return;}
   const seasonButton=ev.target.closest('[data-season-tab]');
   if(seasonButton){openSeasonTab(seasonButton);return;}
-  const layoutButton=ev.target.closest('[data-layout]');
-  if(layoutButton){
-    const s=D.seasons.find(s=>s.id===location.hash.slice(1).split(':')[0]);
-    const selected=layoutButton.dataset.layout;
-    if(!s || !Object.hasOwn(layoutTemplates,selected))return;
-    if(!planning[s.id])planning[s.id]={};
-    planning[s.id].layoutTemplate=selected;save();
-    document.querySelector('#uklad').outerHTML=seasonLayout(s);
-    document.querySelector(`[data-layout="${selected}"]`).focus({preventScroll:true});
-  }
   const button=ev.target.closest('[data-category]');
   if(button){activeCategory=button.dataset.category;const s=D.seasons.find(s=>s.id===location.hash.slice(1).split(':')[0]);if(!s)return;document.querySelectorAll('[data-category]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.category===activeCategory)));document.querySelector('#active-result').innerHTML=resultTable(s.classifications.find(c=>c.category===activeCategory));}
   if(ev.target.closest('#download-research')) download('azs-wintercup-materialy-2026-11-05.json',D);
