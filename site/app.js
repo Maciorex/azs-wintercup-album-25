@@ -61,21 +61,37 @@ function personKey(name) {
   return Object.hasOwn(interviewAliases,key)?interviewAliases[key]:key;
 }
 function personHref(key) { return `#osoba:${encodeURIComponent(key)}`; }
-function interviewNames(value) {
+function interviewRequests(value) {
   const parts=[];let part='',depth=0;
   for(const char of String(value || '')){
+    if (char === '\n') {
+      parts.push(part);
+      part = '';
+      depth = 0;
+      continue;
+    }
     if(char==='(')depth++;
     if(char===')')depth=Math.max(0,depth-1);
-    if(depth===0 && [',',';','\n','/'].includes(char)){parts.push(part);part='';}
+    if(depth===0 && [',',';','/'].includes(char)){parts.push(part);part='';}
     else part+=char;
   }
   parts.push(part);
-  const names=new Map();
-  for(const raw of parts.flatMap(p=>p.split(/\s+[-–—]\s+|[(:]/u)[0].split(/\s+i\s+/iu))){
-    const name=raw.replace(/^\s*[-*•]\s+/u,'').trim().replace(/\s+/gu,' ');
-    if(name && name.length<=160 && /\p{L}/u.test(name))names.set(personKey(name),name);
+  const requests = new Map();
+  for (const part of parts) {
+    const noteStart = part.search(/\s+[-–—]\s+|[(:]/u);
+    const names = noteStart === -1 ? part : part.slice(0, noteStart);
+    const note = noteStart === -1 ? '' : part.slice(noteStart).trim();
+    const memo = note.startsWith('(') ? note.replace(/^\(|\)$/gu, '').trim() : note.replace(/^[-–—:]\s*/u, '');
+    for (const raw of names.split(/\s+i\s+/iu)) {
+      const name = raw.replace(/^\s*[-*•]\s+/u,'').trim().replace(/\s+/gu,' ');
+      if (!name || name.length > 160 || !/\p{L}/u.test(name)) continue;
+      const key = personKey(name);
+      if (!requests.has(key)) requests.set(key, {name, memos: []});
+      const {memos} = requests.get(key);
+      if (memo && !memos.includes(memo)) memos.push(memo);
+    }
   }
-  return [...names.values()];
+  return [...requests.values()];
 }
 function cleanPlanning(input) {
   const out = {};
@@ -102,13 +118,15 @@ function interviewPeople() {
   const people=new Map();
   const add=(name,role='')=>{
     const key=personKey(name);if(!key)return null;
-    if(!people.has(key))people.set(key,{key,name,role,seasons:[]});
+    if(!people.has(key))people.set(key,{key,name,role,requests:[]});
     return people.get(key);
   };
   interviewSeeds.forEach(p=>add(p.name,p.role));
   for(const [scope,fields] of Object.entries(planning))if(scope.startsWith('person:'))add(fields.personName || scope.slice(7));
-  for(const s of D.seasons)for(const name of interviewNames(planning[s.id]?.interviewees)){
-    const p=add(name);if(p && !p.seasons.includes(s.id))p.seasons.push(s.id);
+  for (const season of D.seasons) {
+    for (const request of interviewRequests(planning[season.id]?.interviewees)) {
+      add(request.name).requests.push({season, memos:request.memos});
+    }
   }
   return [...people.values()].sort((a,b)=>a.name.localeCompare(b.name,'pl'));
 }
@@ -116,13 +134,23 @@ function interviewStatus(person) {
   const status=planning[`person:${person.key}`]?.interviewStatus;
   return interviewStatuses.includes(status)?status:interviewStatuses[0];
 }
+function updateInterviewCount() {
+  const count = interviewPeople().filter(person => person.requests.length && interviewStatus(person) !== 'Gotowe').length;
+  const badge = document.querySelector('#interview-count');
+  badge.textContent = count;
+  badge.hidden = count === 0;
+  badge.setAttribute('aria-label', `Otwarte rozmowy: ${count}`);
+}
 function seasonInterviewLinks(s) {
-  const assigned=new Set(interviewNames(planning[s.id]?.interviewees).map(personKey));
-  const people=interviewPeople().filter(p=>assigned.has(p.key));
-  return people.length?people.map(p=>`<a class="person-chip" href="${e(personHref(p.key))}">${e(p.name)} <span>→ karta wywiadu</span></a>`).join(''):'<span class="metadata">Dopisane osoby pojawią się tutaj i w zakładce „Do przepytania”.</span>';
+  const people = interviewPeople().filter(person => person.requests.some(({season}) => season === s));
+  return people.map(person => `<a class="person-chip" href="${e(personHref(person.key))}">${e(person.name)} <span>· karta rozmowy</span></a>`).join('');
 }
 function seasonInterviewField(s) {
-  return `<div class="season-interview-field">${field(s.id,'interviewees','Z kim rozmawiamy?','Jedna osoba w wierszu, np. Adam Chrapek. Możesz też oddzielić osoby przecinkami.')}<p class="source-note">Każda dopisana osoba automatycznie trafia do <a href="#rozmowy">listy „Do przepytania”</a>. Pytania i notatki wpiszesz na jej karcie. Dodatkowy kontekst możesz dopisać po myślniku.</p><div id="season-interview-links" class="person-chip-list" aria-live="polite">${seasonInterviewLinks(s)}</div></div>`;
+  return `<div class="season-interview-field">
+    ${field(s.id,'interviewees','Czyje słowo chcemy w tym sezonie?','Jedna osoba w wierszu. Np. Adam Chrapek (co zapamiętał z finału?)')}
+    <p class="source-note">Osoba i temat z nawiasu trafią do <a href="#rozmowy">Do zrobienia → Do przepytania</a>.</p>
+    <div id="season-interview-links" class="person-chip-list" aria-live="polite">${seasonInterviewLinks(s)}</div>
+  </div>`;
 }
 function field(scope,key,label,placeholder='',type='textarea') {
   const value=planning[scope]?.[key] || (key==='status'?'Zbieramy materiały':key==='interviewStatus'?interviewStatuses[0]:'');
@@ -154,7 +182,8 @@ function renderSeasonLinks() {
 }
 function renderNav(routeId, season) {
   const activeRoute = routeId === 'osoba' ? 'rozmowy' : (routeId || 'start');
-  document.querySelectorAll('#main-nav > a').forEach(link => markCurrentLink(link, activeRoute));
+  document.querySelectorAll('#main-nav > a, #task-nav > a').forEach(link => markCurrentLink(link, activeRoute));
+  updateInterviewCount();
 
   const menu = document.querySelector('.nav-seasons');
   const seasonNav = document.querySelector('#season-nav');
@@ -381,11 +410,35 @@ function introPage() {
   ${sectionTitle('Co bierzemy z pierwszego albumu?','Analiza wzorca: 60 stron PDF')}
   <div class="panel"><p>Wzorzec łączy edytorial, kroniki sezonów, „kartę sławy” z wynikami, fotograficzne rozkładówki, tabelę medalową i osobiste wspomnienia w „Gadających głowach”. Nowy tom zachowuje ten rytm, a historie i rozmówców przypisujemy już przy zbieraniu materiałów do sezonów.</p><p class="source-note">Źródło: album X-lecia AZS Winter Cup, 2013; PDF s. 4, 6, 8–39 i 48–57. Oryginał w plikach użytkownika, nie jest dołączany do publikacji.</p></div>`;
 }
+function interviewRequestList(requests) {
+  return `<ul class="interview-requests">
+    ${requests.map(({season,memos}) => `<li>
+      <a href="#${e(season.id)}:tresc">${e(season.label)}</a>
+      ${memos.length ? `<div>${memos.map(e).join('<br>')}</div>` : ''}
+    </li>`).join('')}
+  </ul>`;
+}
+function interviewCard(person) {
+  const lead = planning[`person:${person.key}`]?.interviewLead?.trim();
+  return `<article class="person person-card">
+    <p class="role">${e(interviewStatus(person))}</p>
+    <h3><a href="${e(personHref(person.key))}">${e(person.name)}</a></h3>
+    ${lead ? `<p>Prowadzi ${e(lead)}</p>` : ''}
+    ${person.requests.length ? interviewRequestList(person.requests) : `<p>${e(person.role || 'Sezon do ustalenia.')}</p>`}
+  </article>`;
+}
 function interviewsPage() {
-  const people=interviewPeople();
-  return `<span class="eyebrow">DO PRZEPYTANIA / WYWIADY</span><h1 class="route-title">Z kim siadamy<br>do wspomnień?</h1><p class="muted">Osoby dopisane w planach sezonów pojawiają się tu automatycznie, obok pierwszej kolejki wskazanej przez redakcję. Kliknij osobę, żeby przygotować i opracować wywiad.</p>
-  ${sectionTitle('Karty rozmówców',`${people.length} osób · pytania i notatki na osobnych kartach`)}
-  <div class="person-grid">${people.map(p=>`<a class="person person-card" href="${e(personHref(p.key))}"><p class="role">${e(interviewStatus(p))}</p><h3>${e(p.name)}</h3><p>${e(p.role || 'Osoba dopisana w planie sezonu.')}</p><div class="interview-seasons">${p.seasons.length?p.seasons.map(id=>`<span>${e(D.seasons.find(s=>s.id===id).label)}</span>`).join(''):'<span>Sezony do ustalenia</span>'}</div><span class="interview-card-action">Otwórz kartę wywiadu →</span></a>`).join('')}</div>
+  const people = interviewPeople();
+  const assigned = people.filter(person => person.requests.length);
+  const open = assigned.filter(person => interviewStatus(person) !== 'Gotowe');
+  const done = assigned.filter(person => interviewStatus(person) === 'Gotowe');
+  const unassigned = people.filter(person => !person.requests.length);
+  return `<span class="eyebrow">DO ZROBIENIA</span><h1 class="route-title">Do przepytania</h1>
+  <p class="muted">Wpisz rozmówcę w polu „Czyje słowo chcemy w tym sezonie?” w zakładce Treść i notatki. Tutaj zobaczysz, z kim porozmawiać i o czym.</p>
+  ${sectionTitle('Rozmowy do ogarnięcia', `Otwarte: ${open.length}`)}
+  ${open.length ? `<div class="person-grid">${open.map(interviewCard).join('')}</div>` : '<p class="empty">Kolejka jest pusta. Dodaj osobę w planie sezonu.</p>'}
+  ${done.length ? `<details class="panel interview-group"><summary>Gotowe rozmowy (${done.length})</summary><div class="person-grid">${done.map(interviewCard).join('')}</div></details>` : ''}
+  ${unassigned.length ? `<details class="panel interview-group"><summary>Karty bez przypisanego sezonu (${unassigned.length})</summary><div class="person-grid">${unassigned.map(interviewCard).join('')}</div></details>` : ''}
   ${sectionTitle('Redakcja i archiwa','Podział pracy')}
   <div class="two-col"><div class="panel"><h3>Redakcja</h3><p><strong>Ty + Antoni Zalewski</strong> — autorzy albumu i redakcja wspomnień.</p><p><strong>Adam Smolik + Kuba Jasiński</strong> — pomoc w odtworzeniu ostatnich sezonów; dokładny podział uzgodnicie.</p></div><div class="panel"><h3>Archiwa i organizacja</h3><p><strong>Michał Szypliński</strong> — dostęp do wszystkich zdjęć potwierdzony przez Was. Do pozyskania indeks plików, nazwy galerii i kadry do składu.</p><p><strong>Organizatorzy AZS</strong> — dostęp do rozmów potwierdzony. Prosimy o pomoc przy korektach chronologii i tabeli medalowej.</p></div></div>
   ${sectionTitle('Krótki scenariusz rozmowy','Pytamy o sceny i szczegóły')}
@@ -393,14 +446,14 @@ function interviewsPage() {
   <div class="planning"><div class="fields-grid">${field('global','teamNotes','Podział pracy i ustalenia z rozmówcami','Kto prowadzi rozmowę / sezony / materiały do pokazania / termin / status. Dane kontaktowe przechowujcie w swoim wspólnym notesie.')}</div></div>`;
 }
 function interviewPersonPage(person) {
-  if(!person)return `<a class="back-link" href="#rozmowy">← Do przepytania</a><h1 class="route-title">Karta nie jest<br>jeszcze dostępna.</h1><p>Otwórz kartę w przeglądarce, w której dodano tę osobę, albo zaimportuj eksport notatek. Osobę można też dopisać w polu „Z kim rozmawiamy?” w planie sezonu.</p>`;
+  if(!person)return `<a class="back-link" href="#rozmowy">← Do przepytania</a><h1 class="route-title">Karta nie jest<br>jeszcze dostępna.</h1><p>Otwórz kartę w przeglądarce, w której dodano tę osobę, albo zaimportuj eksport notatek. Osobę można też dopisać w polu „Czyje słowo chcemy w tym sezonie?”.</p>`;
   const scope=`person:${person.key}`;
   if(!planning[scope])planning[scope]={};
   if(!planning[scope].personName){planning[scope].personName=person.name;save();}
-  const seasons=person.seasons.map(id=>D.seasons.find(s=>s.id===id));
+  const seasons = person.requests.map(({season}) => season);
   return `<a class="back-link" href="#rozmowy">← Do przepytania</a><header class="interview-person-header"><span class="eyebrow">KARTA WYWIADU</span><h1 class="route-title">${e(person.name)}</h1><span class="pill plan" id="interview-person-status">${e(interviewStatus(person))}</span><p class="muted">${e(person.role || 'Pytania, wspomnienia i materiały do opracowania rozmowy.')}</p></header>
   ${sectionTitle('Sezony do omówienia',seasons.length?'Połączone automatycznie z planami sezonów':'Przypisz osobę w planie wybranego sezonu')}
-  <div class="person-chip-list interview-season-links">${seasons.length?seasons.map(s=>`<a class="person-chip" href="#${e(s.id)}:tresc">${e(s.label)} <span>→ plan sezonu</span></a>`).join(''):'<p class="source-note">Ta karta nie ma jeszcze przypisanego sezonu. Pytania i notatki możesz przygotować już teraz.</p>'}</div>
+  <div class="interview-season-links">${seasons.length ? interviewRequestList(person.requests) : '<p class="source-note">Ta karta nie ma jeszcze przypisanego sezonu. Pytania i notatki możesz przygotować już teraz.</p>'}</div>
   <div class="planning interview-notebook"><h2>Przygotowanie i zapis rozmowy</h2><p class="source-note">Zapis lokalny i eksport działają tak samo jak w planach sezonów. Dane tej osoby są wspólne dla wszystkich przypisanych sezonów.</p><div class="fields-grid">${field(scope,'interviewStatus','Status rozmowy','','select')}${field(scope,'interviewLead','Kto prowadzi?','Ty / Antoni / Adam / Kuba','input')}${field(scope,'interviewDate','Termin rozmowy','Data, godzina lub robocze ustalenie','input')}${field(scope,'interviewTopics','Tematy i kontekst','O czym chcemy porozmawiać? Jakie sezony, wydarzenia lub zdjęcia pokazać?')}${field(scope,'interviewQuestions','Pytania do wywiadu','Wpisz pytania, najlepiej po jednym w wierszu.')}${field(scope,'interviewNotes','Odpowiedzi i notatki z rozmowy','Zapis rozmowy, anegdoty, szczegóły do sprawdzenia i nazwiska innych świadków.')}${field(scope,'interviewQuotes','Cytaty i fragmenty do albumu','Wybrane wypowiedzi, kontekst oraz miejsce w albumie.')}${field(scope,'interviewFollowup','Dalsze kroki','O co dopytać? Jakie zdjęcia lub dokumenty ma dosłać rozmówca?')}</div></div>
   ${seasons.length?`${sectionTitle('Kontekst z planów sezonów','Materiały pomocnicze do wywiadu')}${seasons.map(s=>`<details class="panel interview-season-context"><summary>${e(s.label)} · pytania i tropy</summary>${planning[s.id]?.questions?`<h3>Pytania zapisane w planie sezonu</h3><p class="note-readonly">${e(planning[s.id].questions)}</p>`:''}${planning[s.id]?.memories?`<h3>Wspomnienia z planu</h3><p class="note-readonly">${e(planning[s.id].memories)}</p>`:''}${s.editorialQuestions.length?`<h3>Robocze pytania na podstawie relacji</h3>${list(s.editorialQuestions)}`:''}<p class="source-note"><a href="#${e(s.id)}:archiwum">Przejdź do relacji i galerii sezonu →</a></p></details>`).join('')}`:''}
   <nav class="previous-next"><a href="#rozmowy">← Wszyscy rozmówcy</a></nav>`;
@@ -501,8 +554,16 @@ main.addEventListener('input',ev=>{
   const {scope,field:key}=t.dataset;if(!allowedFields.includes(key))return;
   if(!planning[scope])planning[scope]={};planning[scope][key]=t.value;save();
   if(Object.hasOwn(layoutFields,key)){const s=D.seasons.find(s=>s.id===scope);if(s)document.querySelector('#layout-completion').textContent=layoutCompletion(s);}
-  if(key==='interviewees'){const s=D.seasons.find(s=>s.id===scope);if(s)document.querySelector('#season-interview-links').innerHTML=seasonInterviewLinks(s);}
-  if(key==='interviewStatus'){const person=interviewPeople().find(p=>`person:${p.key}`===scope);if(person)document.querySelector('#interview-person-status').textContent=interviewStatus(person);}
+  if (key === 'interviewees') {
+    const season = D.seasons.find(s => s.id === scope);
+    if (season) document.querySelector('#season-interview-links').innerHTML = seasonInterviewLinks(season);
+    updateInterviewCount();
+  }
+  if (key === 'interviewStatus') {
+    const person = interviewPeople().find(p => `person:${p.key}` === scope);
+    if (person) document.querySelector('#interview-person-status').textContent = interviewStatus(person);
+    updateInterviewCount();
+  }
 });
 document.querySelector('#export').addEventListener('click',()=>download(`azs-wintercup-notatki-${new Date().toISOString().slice(0,10)}.json`,{format:'azs-wintercup-planning',version:1,exported_at:new Date().toISOString(),planning}));
 document.querySelector('#import').addEventListener('change',async ev=>{
