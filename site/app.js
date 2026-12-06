@@ -7,6 +7,8 @@ const chapterPhotos = [
   {key:'layoutAction', label:'Kronika sezonu'},
   {key:'layoutPortrait', label:'Wspomnienie'}
 ];
+const chapterImageKeys = chapterPhotos.map((_, index)=>`albumImage${index + 1}`);
+const maxChapterImageLength = 300_000;
 const earlierPageNotes = [
   {key:'layoutStory', label:'Uwagi do kroniki'},
   {key:'layoutRanking', label:'Uwagi do karty wyników'},
@@ -31,7 +33,7 @@ const openingTexts = {
     {key:'albumIntroZabski', author:'Maciej Żabski'}
   ]
 };
-const publicationFields = ['albumQuote','albumQuoteAuthor','albumCaption1','albumCaption2','albumCaption3','albumIntro','albumAnniversary',openingTexts.azs.key,...openingTexts.authors.map(({key})=>key)];
+const publicationFields = ['albumMemoryTitle','albumQuote','albumQuoteAuthor','albumCaption1','albumCaption2','albumCaption3','albumIntro','albumAnniversary',openingTexts.azs.key,...openingTexts.authors.map(({key})=>key)];
 const allowedFields = ['angle','writer','status','interviewees','questions','memories','draft','photos','todo','intro','albumCoverIdeas','hallRules','hallNotes','teamNotes','anniversary','layoutTitle',...chapterPhotos.map(({key})=>key),...earlierPageNotes.map(({key})=>key),...interviewFields,...publicationFields];
 const chapterPages = [
   {id:'opening', title:'Otwarcie sezonu'},
@@ -99,6 +101,7 @@ function cleanPlanning(input) {
     out[scope] = {};
     for (const [key, value] of Object.entries(fields)) {
       if ((personScope?interviewFields:allowedFields).includes(key) && typeof value === 'string' && value.length <= 100000) out[scope][key] = value;
+      if (!personScope && scope !== 'global' && chapterImageKeys.includes(key) && (value === '' || isChapterImage(value))) out[scope][key] = value;
     }
   }
   return out;
@@ -262,10 +265,17 @@ function seasonArchive(s) {
 function seasonContent(s) {
   const photoFields = chapterPhotos.map(({key,label}, index)=>{
     const number=index+1;
+    const imageKey=chapterImageKeys[index];
+    const hasImage=Boolean(planning[s.id]?.[imageKey]);
     return `<fieldset class="chapter-photo-fields">
       <legend>Zdjęcie 0${number} · ${e(label)}</legend>
       ${field(s.id,key,`Kadr zdjęcia 0${number}`,'Nazwa pliku, link lub opis kadru.','textarea')}
       ${field(s.id,`albumCaption${number}`,`Podpis zdjęcia 0${number}`,'Osoby, miejsce, data i autor fotografii.','input')}
+      <label class="field">Wczytaj zdjęcie 0${number}
+        <input type="file" accept="image/jpeg,image/png,image/webp" data-chapter-image="${imageKey}" data-scope="${e(s.id)}">
+      </label>
+      <p class="source-note" data-image-status role="status">${hasImage?'Zdjęcie dodane do podglądu.':'Wybierz JPG, PNG lub WebP.'}</p>
+      <button type="button" class="secondary" data-remove-chapter-image ${hasImage?'':'hidden'}>Usuń zdjęcie 0${number}</button>
     </fieldset>`;
   }).join('');
   return `<section class="planning season-content" aria-labelledby="${s.id}-content-heading">
@@ -277,6 +287,7 @@ function seasonContent(s) {
       ${field(s.id,'draft','Szkic tekstu do albumu','Tekst pojawi się na stronie kroniki sezonu.')}
       ${field(s.id,'layoutTitle','Podtytuł sezonu (opcjonalnie)','Krótki dopisek do nagłówka edycji.','input')}
       ${field(s.id,'writer','Autor / osoba prowadząca','Ty / Antoni / do ustalenia','input')}
+      ${field(s.id,'albumMemoryTitle','Tytuł historyjki (opcjonalnie)','Tytuł ramki ze wspomnieniem i zdjęciem.','input')}
       ${field(s.id,'albumQuote','Wspomnienie / cytat do albumu','Fragment na ostatnią stronę rozdziału.')}
       ${field(s.id,'albumQuoteAuthor','Autor wspomnienia / cytatu','Imię i nazwisko','input')}
       <details class="chapter-detail-fields">
@@ -321,7 +332,11 @@ function proofText(value,placeholder) {
 }
 function proofPhoto(s,n,large=false) {
   const caption=planning[s.id]?.[`albumCaption${n}`];
-  return `<figure class="proof-photo ${large?'proof-photo-large':''}"><div class="proof-photo-frame"><span>Zdjęcie 0${n}</span><small>Miejsce na wybrany kadr</small></div><figcaption>${caption?e(caption):'<span class="proof-placeholder">Podpis zdjęcia do uzupełnienia.</span>'}</figcaption></figure>`;
+  const image=planning[s.id]?.[chapterImageKeys[n - 1]];
+  const content=isChapterImage(image)
+    ? `<img class="proof-photo-image" src="${e(image)}" alt="${caption?'':`Zdjęcie 0${n}`}">`
+    : `<div class="proof-photo-frame"><span>Zdjęcie 0${n}</span><small>Miejsce na wybrany kadr</small></div>`;
+  return `<figure class="proof-photo ${large?'proof-photo-large':''}">${content}<figcaption>${caption?e(caption):'<span class="proof-placeholder">Podpis zdjęcia do uzupełnienia.</span>'}</figcaption></figure>`;
 }
 function proofRanking(c) {
   if(!c)return '';
@@ -340,7 +355,11 @@ function proofChapter(s) {
     ${subtitle ? `<p class="proof-subtitle">${e(subtitle)}</p>` : ''}
     ${notes.writer ? `<p class="proof-byline">Tekst: ${e(notes.writer)}</p>` : ''}`;
   const story=`<section class="proof-story"><h3>Kronika sezonu</h3>${proofText(notes.draft,'Tu pojawi się tekst z pola „Szkic tekstu do albumu” w zakładce Treść i notatki.')}</section>`;
-  const memory=`<section class="proof-memory"><h3>Wspomnienie</h3>${notes.albumQuote?.trim()?`<blockquote>${proofText(notes.albumQuote,'')}</blockquote><p class="proof-byline">${notes.albumQuoteAuthor?e(notes.albumQuoteAuthor):'<span class="proof-placeholder">Autor wspomnienia do uzupełnienia.</span>'}</p>`:'<p class="proof-placeholder">Miejsce na wybrane wspomnienie lub cytat. Uzupełnij pole „Wspomnienie / cytat do albumu”.</p>'}</section>${proofPhoto(s,3)}`;
+  const memoryText=proofText(notes.albumQuote,'Miejsce na wybrane wspomnienie lub cytat. Uzupełnij pole „Wspomnienie / cytat do albumu”.');
+  const byline=notes.albumQuote?.trim()?`<p class="proof-byline">${notes.albumQuoteAuthor?e(notes.albumQuoteAuthor):'<span class="proof-placeholder">Autor wspomnienia do uzupełnienia.</span>'}</p>`:'';
+  const memory=notes.albumMemoryTitle?.trim()
+    ? `<section class="proof-anecdote"><h3>${e(notes.albumMemoryTitle.trim())}</h3>${proofPhoto(s,3)}${memoryText}${byline}</section>`
+    : `<section class="proof-memory"><h3>Wspomnienie</h3>${notes.albumQuote?.trim()?`<blockquote>${memoryText}</blockquote>`:memoryText}${byline}</section>${proofPhoto(s,3)}`;
   const results=`<section class="proof-results"><h3>Karta wyników · ${e(s.label)}</h3><p class="proof-results-caption">Klasyfikacje końcowe sezonu. Top 10 SL/GS oraz uczelnie kobiet i mężczyzn.</p><div class="proof-results-grid">${categoryOrder.map(category=>proofRanking(s.classifications.find(c=>c.category===category))).join('')}</div><p class="proof-credit">Źródło: oficjalne archiwum wyników AZS Winter Cup. Nazwy i kolejność według dokumentów źródłowych.${s.label==='2016/17'?' W rankingu mężczyzn sklasyfikowano osiem uczelni.':''}</p></section>`;
   const content = {opening, story:story + proofPhoto(s,2), results, memory};
   const pages = chapterPages.map(page => proofSheet(s,page.title,content[page.id])).join('');
@@ -546,17 +565,75 @@ function save() {
   try {localStorage.setItem(storageKey,JSON.stringify(planning)); storageOk=true; document.querySelector('#save-status').textContent='Zapisano w tej przeglądarce. Eksportuj notatki, aby przekazać je zespołowi.';}
   catch {storageOk=false;document.querySelector('#save-status').textContent='Przeglądarka nie pozwala na trwały zapis. Użyj eksportu, zanim zamkniesz stronę.';}
 }
+function isChapterImage(value) {
+  return typeof value === 'string' && value.length <= maxChapterImageLength && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
+}
+async function prepareChapterImage(file) {
+  if (!['image/jpeg','image/png','image/webp'].includes(file.type)) throw new Error('Wybierz JPG, PNG lub WebP.');
+  const bitmap=await createImageBitmap(file).catch(()=>{throw new Error('Nie udało się odczytać zdjęcia.');});
+  try {
+    const scale=Math.min(1,1024 / Math.max(bitmap.width,bitmap.height));
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(bitmap.width * scale));
+    canvas.height=Math.max(1,Math.round(bitmap.height * scale));
+    const context=canvas.getContext('2d',{alpha:false});
+    context.fillStyle='white';
+    context.fillRect(0,0,canvas.width,canvas.height);
+    context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+    const preview=canvas.toDataURL('image/jpeg',0.82);
+    return isChapterImage(preview)?preview:canvas.toDataURL('image/jpeg',0.62);
+  } finally {bitmap.close();}
+}
+function setChapterImage(input,image) {
+  const {scope,chapterImage:key}=input.dataset;
+  const previous=planning[scope] || {};
+  planning[scope]={...previous,[key]:image};
+  save();
+  const group=input.closest('fieldset');
+  const status=group.querySelector('[data-image-status]');
+  if(!storageOk){
+    planning[scope]=previous;
+    status.textContent='Za mało miejsca na zapis zdjęcia w tej przeglądarce.';
+    return;
+  }
+  status.textContent=image?'Zdjęcie dodane do podglądu.':'Usunięto zdjęcie z podglądu.';
+  group.querySelector('[data-remove-chapter-image]').hidden=!image;
+}
 document.querySelector('#season-search').addEventListener('input',renderSeasonLinks);
 document.querySelector('.skip').addEventListener('click',ev=>{ev.preventDefault();main.focus();});
 document.querySelector('#import-trigger').addEventListener('click',()=>document.querySelector('#import').click());
 main.addEventListener('click',ev=>{
   if(ev.target.closest('[data-proof-print]')){window.print();return;}
   if(ev.target.closest('[data-proof-html]')){downloadProof();return;}
+  const removeImage=ev.target.closest('[data-remove-chapter-image]');
+  if(removeImage){
+    const input=removeImage.closest('fieldset').querySelector('[data-chapter-image]');
+    input.value='';
+    setChapterImage(input,'');
+    input.focus();
+    return;
+  }
   const seasonButton=ev.target.closest('[data-season-tab]');
   if(seasonButton){openSeasonTab(seasonButton);return;}
   const button=ev.target.closest('[data-category]');
   if(button){activeCategory=button.dataset.category;const s=D.seasons.find(s=>s.id===location.hash.slice(1).split(':')[0]);if(!s)return;document.querySelectorAll('[data-category]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.category===activeCategory)));document.querySelector('#active-result').innerHTML=resultTable(s.classifications.find(c=>c.category===activeCategory));}
   if(ev.target.closest('#download-research')) download('azs-wintercup-materialy-2026-11-05.json',D);
+});
+main.addEventListener('change',async ev=>{
+  const input=ev.target;
+  if(!input.matches('[data-chapter-image]') || !input.files.length)return;
+  const file=input.files[0];
+  const status=input.closest('fieldset').querySelector('[data-image-status]');
+  status.textContent='Przygotowuję zdjęcie do podglądu…';
+  try{
+    const image=await prepareChapterImage(file);
+    if(!isChapterImage(image))throw new Error('Zdjęcie jest za duże do zapisu w podglądzie.');
+    if(input.files[0]===file)setChapterImage(input,image);
+  }catch(err){
+    if(input.files[0]===file)status.textContent=err.message;
+  }finally{
+    if(input.files[0]===file)input.value='';
+  }
 });
 main.addEventListener('keydown',ev=>{
   const button=ev.target.closest('[data-season-tab]');

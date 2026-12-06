@@ -16,6 +16,9 @@
 .chapter-detail-fields>.field{margin-top:16px}
 .chapter-photo-fields{display:grid;min-width:0;gap:12px;margin:16px 0 0;padding:16px;border:1px solid var(--line)}
 .chapter-photo-fields legend{padding:0 4px;font-size:13px;font-weight:600}
+.chapter-photo-fields [data-image-status]{margin:0}
+.chapter-photo-fields [data-remove-chapter-image]{justify-self:start}
+.chapter-photo-fields [data-remove-chapter-image][hidden]{display:none}
 .podium-season{margin-bottom:12px}.podium-season>summary{cursor:pointer;min-height:44px;align-content:center;font-size:13px}.podium-season .table-wrap{margin-top:16px}.podium-season td:first-child{min-width:192px;color:var(--ink);font-weight:400}
 
 .season-interview-field{grid-column:1/-1;min-width:0}
