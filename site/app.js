@@ -512,6 +512,24 @@ function proofChapter(s) {
     const anecdote=notes.albumMemoryTitle?.trim();
     memory=`<section class="${anecdote?'proof-anecdote':'proof-memory'}"><h3>${e(anecdote||'Wspomnienie')}</h3>${arrangedPhoto(s,3,memoryText+byline,notes.memoryPosition)}</section>`;
   }
+  if(s.id==='s2012-13' && notes.albumMemoryTitle?.trim()){
+    const copy=`<div class="letter-copy">${memoryText}</div>`;
+    const body=['above','below','left','right'].includes(notes.memoryPosition)
+      ? arrangedPhoto(s,3,copy,notes.memoryPosition) : proofPhoto(s,3)+copy;
+    memory=`<section class="reader-letter">
+      <div class="letter-band">
+        <div class="letter-brand">Chwila <em>dla<br>Ciebie</em></div>
+        <div class="letter-label"><span>Listy<br>czytelników</span>
+          <svg aria-hidden="true" viewBox="0 0 60 44" fill="#fffdf3" stroke="#90132f" stroke-width="1.6" stroke-linejoin="round">
+            <rect x="2" y="3" width="56" height="38" rx="2"/>
+            <path d="M3 40L30 17 57 40M3 4L30 25 57 4" fill="none"/>
+            <path d="M30 33C27 30 18 24 20 19Q23 12 30 18Q37 12 40 19C42 24 33 30 30 33Z" fill="#ffce36"/>
+          </svg>
+        </div>
+      </div>
+      <div class="letter-body"><h3><span>${e(notes.albumMemoryTitle.trim())}</span></h3>${body}${byline}</div>
+    </section>`;
+  }
   const content = {opening, story:arrangedPhoto(s,2,story,notes.storyPosition), results, memory};
   const blocks=blockList(notes).filter(b=>!b.hidden);
   const extra=(page,side)=>blocks.filter(b=>b.page===page&&b.side===side).map(b=>proofExtra(notes,b)).join('');
