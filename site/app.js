@@ -285,13 +285,19 @@ function layoutControls(s) {
       'results-story-memory':'Wyniki · Kronika · Chwila dla Ciebie',
       'results-memory-story':'Wyniki · Chwila dla Ciebie · Kronika'})}
     ${choose('heroPosition','Zdjęcie otwierające',{below:'Pod tytułem',above:'Nad tytułem'})}
-    ${choose('storyPosition','Zdjęcie w kronice',{below:'Pod tekstem',above:'Nad tekstem',left:'Po lewej',right:'Po prawej'})}
+    ${choose('storyPosition','Zdjęcie w kronice',{below:'Pod tekstem',above:'Nad tekstem',left:'Po lewej',right:'Po prawej',...(s.id==='s2013-14'?{harenda:'Miniatura przy Harendzie'}:{})})}
     ${choose('memoryPosition','Zdjęcie w rubryce „Chwila dla Ciebie”',{auto:'Domyślnie',left:'Po lewej',right:'Po prawej',above:'Nad tekstem',below:'Pod tekstem'})}
     </div><a class="button secondary" href="#${s.id}:podglad">Sprawdź układ w podglądzie</a>
   </details>`;
 }
+function harendaInset(story,photo) {
+  const inset=`<aside class="harenda-inset">${photo}</aside>`;
+  const anchor=story.search(/<p>[^<]*?21\s+lutego/iu);
+  return anchor<0 ? story+inset : story.slice(0,anchor)+inset+story.slice(anchor);
+}
 function arrangedPhoto(s,n,body,position) {
   const img=proofPhoto(s,n);
+  if(n===2 && position==='harenda')return harendaInset(body,img);
   if(position==='left'||position==='right')return `<div class="flow-photo flow-${position}">${img}${body}</div>`;
   return `<div class="flow-photo flow-full">${position==='above'?img+body:body+img}</div>`;
 }
