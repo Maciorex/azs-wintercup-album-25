@@ -233,6 +233,16 @@
   body.proof-mode thead{display:table-header-group}
   body.proof-mode tr{break-inside:avoid}
 }
+.layout-options{margin:18px 0;padding:16px;background:#fff;border:1px solid var(--line)}
+.layout-options summary{font-weight:bold;cursor:pointer}
+.layout-options .fields-grid{margin:15px 0}
+.layout-options select{padding:10px;width:100%;font:inherit;color:inherit;background:white;border:1px solid var(--line)}
+.flow-photo{display:flow-root}
+.flow-photo.flow-full .proof-photo{float:none;width:100%;margin:16px 0}
+@container (min-width:521px){
+.flow-photo.flow-left .proof-photo{float:left;width:39%;margin:12px 22px 10px 0}
+.flow-photo.flow-right .proof-photo{float:right;width:39%;margin:12px 0 10px 22px}
+}
 </style>
 </head>
 <body>
@@ -309,7 +319,7 @@ const openingTexts = {
   ]
 };
 const publicationFields = ['albumMemoryTitle','albumQuote','albumQuoteAuthor','albumCaption1','albumCaption2','albumCaption3','albumIntro','albumAnniversary',openingTexts.azs.key,...openingTexts.authors.map(({key})=>key)];
-const allowedFields = ['angle','writer','status','interviewees','questions','memories','draft','photos','todo','intro','albumCoverIdeas','hallRules','hallNotes','teamNotes','anniversary','layoutTitle',...chapterPhotos.map(({key})=>key),...earlierPageNotes.map(({key})=>key),...interviewFields,...publicationFields];
+const allowedFields = ['pageOrder','heroPosition','storyPosition','memoryPosition','angle','writer','status','interviewees','questions','memories','draft','photos','todo','intro','albumCoverIdeas','hallRules','hallNotes','teamNotes','anniversary','layoutTitle',...chapterPhotos.map(({key})=>key),...earlierPageNotes.map(({key})=>key),...interviewFields,...publicationFields];
 const chapterPages = [
   {id:'opening', title:'Otwarcie sezonu'},
   {id:'story', title:'Kronika i sport'},
@@ -544,6 +554,31 @@ function seasonArchive(s) {
   <section id="relacje">${sectionTitle('Co działo się w tym sezonie?','Streszczenia redakcyjne + oryginały NTN')}${articleCards(s.articles)}${s.articleIndex.length?`<details class="panel"><summary>Więcej odnalezionych materiałów NTN (${s.articleIndex.length})</summary><ul class="link-list">${s.articleIndex.map(a=>`<li>${link(a.url,a.title)}<small>${e(a.published || a.date || '')} · indeks uzupełniający; nie każdy materiał ma opracowane streszczenie</small></li>`).join('')}</ul></details>`:''}</section>
   <section id="galerie">${sectionTitle('Edycje i zdjęcia','Najpierw kalendarz, potem albumy')}${eventTable(s)}${sectionTitle('Katalog galerii','Link ≠ gotowy wybór zdjęć do druku')}${galleryTable(s)}</section>`;
 }
+function layoutControls(s) {
+  function choose(key,label,choices) {
+    const current=planning[s.id]?.[key];
+    return `<label class="field">${label}<select data-scope="${s.id}" data-field="${key}">${Object.entries(choices).map(([v,t])=>`<option value="${v}" ${v===current?'selected':''}>${t}</option>`).join('')}</select></label>`;
+  }
+  return `<details class="layout-options"><summary>Układ rozdziału i zdjęć</summary>
+    <div class="fields-grid">
+    ${choose('pageOrder','Po otwarciu sezonu',{
+      'story-results-memory':'Kronika · Wyniki · Wspomnienie',
+      'story-memory-results':'Kronika · Wspomnienie · Wyniki',
+      'memory-story-results':'Wspomnienie · Kronika · Wyniki',
+      'memory-results-story':'Wspomnienie · Wyniki · Kronika',
+      'results-story-memory':'Wyniki · Kronika · Wspomnienie',
+      'results-memory-story':'Wyniki · Wspomnienie · Kronika'})}
+    ${choose('heroPosition','Zdjęcie otwierające',{below:'Pod tytułem',above:'Nad tytułem'})}
+    ${choose('storyPosition','Zdjęcie w kronice',{below:'Pod tekstem',above:'Nad tekstem',left:'Po lewej',right:'Po prawej'})}
+    ${choose('memoryPosition','Zdjęcie we wspomnieniu',{auto:'Domyślnie',left:'Po lewej',right:'Po prawej',above:'Nad tekstem',below:'Pod tekstem'})}
+    </div><a class="button secondary" href="#${s.id}:podglad">Sprawdź układ w podglądzie</a>
+  </details>`;
+}
+function arrangedPhoto(s,n,body,position) {
+  const img=proofPhoto(s,n);
+  if(position==='left'||position==='right')return `<div class="flow-photo flow-${position}">${img}${body}</div>`;
+  return `<div class="flow-photo flow-full">${position==='above'?img+body:body+img}</div>`;
+}
 function seasonContent(s) {
   const photoFields = chapterPhotos.map(({key,label}, index)=>{
     const number=index+1;
@@ -565,6 +600,7 @@ function seasonContent(s) {
       <h2 id="${s.id}-content-heading">Treść rozdziału</h2>
       <a class="button secondary" href="#${s.id}:podglad">Zobacz podgląd →</a>
     </div>
+    ${layoutControls(s)}
     <div class="fields-grid">
       ${field(s.id,'draft','Szkic tekstu do albumu','Tekst pojawi się na stronie kroniki sezonu.')}
       ${field(s.id,'layoutTitle','Podtytuł sezonu (opcjonalnie)','Krótki dopisek do nagłówka edycji.','input')}
@@ -633,19 +669,25 @@ function proofChapter(s) {
   const notes = planning[s.id] || {};
   const subtitle = notes.layoutTitle?.trim();
   const opening = `
+    ${notes.heroPosition==='above'?proofPhoto(s,1,true):''}
     <h2>${e(chapterTitle(s))}</h2>
-    ${proofPhoto(s,1,true)}
+    ${notes.heroPosition==='above'?'':proofPhoto(s,1,true)}
     ${subtitle ? `<p class="proof-subtitle">${e(subtitle)}</p>` : ''}
     ${notes.writer ? `<p class="proof-byline">Tekst: ${e(notes.writer)}</p>` : ''}`;
   const story=`<section class="proof-story"><h3>Kronika sezonu</h3>${notes.draft && notes.draft===reconstructed[s.id]?.draft ? "<p><small>Rekonstrukcja z rozmowy · szkic do weryfikacji</small></p>" : ""}${proofText(notes.draft,'Tu pojawi się tekst z pola „Szkic tekstu do albumu” w zakładce Treść i notatki.')}</section>`;
   const memoryText=proofText(notes.albumQuote,'Miejsce na wybrane wspomnienie lub cytat. Uzupełnij pole „Wspomnienie / cytat do albumu”.');
   const byline=notes.albumQuote?.trim()?`<p class="proof-byline">${notes.albumQuoteAuthor?e(notes.albumQuoteAuthor):'<span class="proof-placeholder">Autor wspomnienia do uzupełnienia.</span>'}</p>`:'';
-  const memory=notes.albumMemoryTitle?.trim()
+  let memory=notes.albumMemoryTitle?.trim()
     ? `<section class="proof-anecdote"><h3>${e(notes.albumMemoryTitle.trim())}</h3>${proofPhoto(s,3)}${memoryText}${byline}</section>`
     : `<section class="proof-memory"><h3>Wspomnienie</h3>${notes.albumQuote?.trim()?`<blockquote>${memoryText}</blockquote>`:memoryText}${byline}</section>${proofPhoto(s,3)}`;
   const results=`<section class="proof-results"><h3>Karta wyników · ${e(s.label)}</h3><p class="proof-results-caption">Klasyfikacje końcowe sezonu. Top 10 SL/GS oraz uczelnie kobiet i mężczyzn.</p><div class="proof-results-grid">${categoryOrder.map(category=>proofRanking(s.classifications.find(c=>c.category===category))).join('')}</div><p class="proof-credit">Źródło: oficjalne archiwum wyników AZS Winter Cup. Nazwy i kolejność według dokumentów źródłowych.${s.label==='2016/17'?' W rankingu mężczyzn sklasyfikowano osiem uczelni.':''}</p></section>`;
-  const content = {opening, story:story + proofPhoto(s,2), results, memory};
-  const pages = chapterPages.map(page => proofSheet(s,page.title,content[page.id])).join('');
+  if(['above','below','left','right'].includes(notes.memoryPosition)){
+    const anecdote=notes.albumMemoryTitle?.trim();
+    memory=`<section class="${anecdote?'proof-anecdote':'proof-memory'}"><h3>${e(anecdote||'Wspomnienie')}</h3>${arrangedPhoto(s,3,memoryText+byline,notes.memoryPosition)}</section>`;
+  }
+  const content = {opening, story:arrangedPhoto(s,2,story,notes.storyPosition), results, memory};
+  const order=(notes.pageOrder||'').split('-');
+  const pages = [chapterPages[0],...chapterPages.slice(1).sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id))].map(page => proofSheet(s,page.title,content[page.id])).join('');
   return `<article class="proof-chapter" aria-label="Podgląd rozdziału ${e(s.label)}">${pages}</article>`;
 }
 function proofControls(s) {
