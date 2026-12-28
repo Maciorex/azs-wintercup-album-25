@@ -47,10 +47,61 @@ const frontPages=[
  ['Robert Krebok','albumKrebok','Tekst Roberta do albumu.'],
  ['Adam Olesiński','albumOlesinski','Tekst Adama do albumu.']
 ].map(([title,key,hint,pics=[]],i)=>({title,key,hint,n:i+1,pics:pics.map((label,j)=>({label,id:'frontImage'+(i+1)+(j?'Logo':'')}))}));
-const frontImages=frontPages.flatMap(p=>p.pics.map(pic=>pic.id));
-const frontFields=frontPages.flatMap(p=>[p.key,'frontNote'+p.n,...(p.pics.length?['frontCaption'+p.n]:[])]);
+const galleryNames=['Kala Klimek','Maja Chyla','Ania Berezik','Jakub Ilewicz','Juliusz Mitan','Antek Szczepanik'];
+function planned(n,title,hint,labels=['Zdjęcie'],copy=false){
+ return {n,title,hint,key:'material'+n,copy,pics:labels.map((label,j)=>({label,id:'frontImage'+n+(j?'Logo':'')}))};
+}
+const covers=[
+ planned('I','Przód okładki','Zdjęcie narciarskie, znak cyklu i oznaczenie jubileuszu.',['Zdjęcie narciarskie','Logo AZS Winter Cup']),
+ planned('II','Wewnętrzna strona okładki','Lewa połowa zdjęcia. Wgraj prawą połowę i logo na str. 1.',['Lewy kadr rozkładówki']),
+ planned('III','Wewnętrzna strona tylnej okładki','Do ustalenia. Po lewej stronie będą podziękowania.'),
+ planned('IV','Tył okładki','Do ustalenia.')];
+const milestone=[planned(69,'25 lat AZS Winter Cup','Fotografia otwierająca podsumowanie statystyczne.')];
+const portraits=Array.from({length:8},(_,i)=>planned(72+i,galleryNames[i]||'Do ustalenia',i<6?'Sylwetka, osiągnięcia sportowe, statystyki i wypowiedź.':'Dodatkowa sylwetka, fotografia lub inny pomysł.', ['Portret lub zdjęcie z zawodów'],true));
+const memories=Array.from({length:12},(_,i)=>planned(80+i,'Wspomnienia zawodników','Rozkładówka '+(1+Math.floor(i/2))+' · '+(i%2?'prawa':'lewa')+' strona. Kto opowiada? Co działo się na trasie i po zawodach?', ['Fotografia archiwalna'],true));
+const ending=[planned(92,'Podziękowania','Twórcy cyklu, organizatorzy, zawodnicy, partnerzy i wszyscy, którzy współtworzyli tę historię.',[],true)];
+const allMaterials=[...frontPages,...covers,...milestone,...portraits,...memories,...ending];
+const startPage=s=>13+4*D.seasons.findIndex(t=>t.id===s.id);
+const spanPages=s=>startPage(s)+'–'+(startPage(s)+3);
+const folio=n=>typeof n==='number'?'Str. '+n:'Okładka '+n;
+function bookPlan(){
+ return `<section class="book-plan"><h2>25 lat AZS Winter Cup</h2><p>92 strony środka + 4 strony okładki · 96 stron</p>
+ ${[['okladka','I–IV','Okładka'],['wstep','1–12','Wprowadzenie'],['sezony','13–68','14 sezonów po 4 strony'],['jubileusz','69–71','Podsumowanie statystyczne'],['galeria','72–79','Galeria Sław'],['wspomnienia','80–91','Wspomnienia zawodników'],['koniec','92','Podziękowania']].map(([id,no,name])=>`<a href="#${id}"><b>${no}</b>${name}<span>↗</span></a>`).join('')}</section>`;
+}
+function seasonIndex(){
+ return `<h1 class="route-title">Historia sezonów</h1><p>Otwarcie po prawej, rozkładówka ze zdjęciami i opowieścią, wyniki po lewej.</p><div class="book-plan">${D.seasons.map(s=>`<a href="#${s.id}:tresc"><b>${spanPages(s)}</b>${e(s.fullLabel||s.label)}<span>↗</span></a>`).join('')}</div>`;
+}
+function materialView(title,desc,items){
+ return `<h1 class="route-title">${title}</h1><p>${desc}</p><p><a href="#podglad">Zobacz podgląd albumu →</a></p>${materialRows(items)}`;
+}
+function memoryView(){
+ return materialView('Wspomnienia zawodników','Strony 80–91 · sześć rozkładówek z opowieściami różnych pokoleń.',[])+memories.map((p,i)=> (i%2?'':`<h2>${p.n}–${p.n+1} · Rozkładówka ${i/2+1}</h2>`)+materialRows([p])).join('');
+}
+function extraProof(items,notes){
+ return items.map(({n,title,key,hint,pics,copy})=>{
+ const name=notes['featureTitle'+n]?.trim()||title;
+ const art=pics.map(({id,label})=>isChapterImage(notes[id])?`<img class="book-photo ${id.endsWith('Logo')?'book-logo':''}" src="${e(notes[id])}" alt="${e(label)}">`:`<div class="book-placeholder">${e(label)}</div>`).join('');
+ return `<section class="proof-sheet book-extra" data-folio="${n}">
+ <header class="proof-running-head"><span>${n>=72&&n<=79?'Galeria Sław':n>=80&&n<=91?'Wspomnienia zawodników':'AZS Winter Cup · 25 lat'}</span><span>${folio(n)}</span></header>
+ ${n==='I'?'<h2>25 lat AZS Winter Cup</h2><p>2012/2013–2025/2026</p>':copy||n===69?`<h2>${e(name)}</h2>`:''}
+ ${art}${notes['frontCaption'+n]?`<p class="proof-credit">${e(notes['frontCaption'+n])}</p>`:''}
+ ${copy?proofText(notes[key],hint):''}
+ </section>`;
+ }).join('');
+}
+function medalSpread(){
+ return ['K','M'].map((gender,i)=>{
+ const rows=D.medalsUpdated?.tables.find(t=>t.gender===gender)?.rows||[],half=Math.ceil(rows.length/2);
+ return `<section class="proof-sheet book-stats" data-folio="${70+i}"><header class="proof-running-head"><span>AZS Winter Cup · 25 lat</span><span>Str. ${70+i}</span></header>
+ <h2>Medale · ${i?'mężczyźni':'kobiety'}</h2><p>Slalom i gigant · Z złote · S srebrne · B brązowe · Σ razem</p>
+ <div>${[rows.slice(0,half),rows.slice(half)].map(part=>`<table><thead><tr><th>Nr</th><th>Imię i nazwisko</th><th>Z</th><th>S</th><th>B</th><th>Σ</th></tr></thead><tbody>${part.map(r=>`<tr>${[r.place,r.name,r.gold,r.silver,r.bronze,r.total].map(v=>`<td>${e(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`).join('')}</div></section>`
+ }).join('');
+}
+
+const frontImages=allMaterials.flatMap(p=>p.pics.map(pic=>pic.id));
+const frontFields=allMaterials.flatMap(p=>[p.key,'featureTitle'+p.n,'frontNote'+p.n,...(p.pics.length?['frontCaption'+p.n]:[])]);
 const publicationFields = [...frontFields,'albumMemoryTitle','albumQuote','albumQuoteAuthor','albumCaption1','albumCaption2','albumCaption3','albumIntro','albumAnniversary',openingTexts.azs.key,...openingTexts.authors.map(({key})=>key)];
-const allowedFields = ['pageOrder','heroPosition','storyPosition','memoryPosition','angle','writer','status','interviewees','questions','memories','draft','photos','todo','intro','albumCoverIdeas','hallRules','hallNotes','teamNotes','anniversary','layoutTitle',...chapterPhotos.map(({key})=>key),...earlierPageNotes.map(({key})=>key),...interviewFields,...publicationFields];
+const allowedFields = ['editionColor','pageOrder','heroPosition','storyPosition','memoryPosition','angle','writer','status','interviewees','questions','memories','draft','photos','todo','intro','albumCoverIdeas','hallRules','hallNotes','teamNotes','anniversary','layoutTitle',...chapterPhotos.map(({key})=>key),...earlierPageNotes.map(({key})=>key),...interviewFields,...publicationFields];
 const chapterPages = [
   {id:'opening', title:'Otwarcie sezonu'},
   {id:'story', title:'Kronika i sport'},
@@ -198,7 +249,7 @@ function renderSeasonLinks() {
   const query = document.querySelector('#season-search').value.trim().toLocaleLowerCase('pl');
   const found = D.seasons.filter(s => !query || JSON.stringify(s).toLocaleLowerCase('pl').includes(query));
   const seasonNav = document.querySelector('#season-nav');
-  seasonNav.innerHTML = found.map(s => `<a href="#${e(s.id)}"><span>${e(s.label)}</span><span aria-hidden="true">${e(s.roman)}</span></a>`).join('');
+  seasonNav.innerHTML = found.map(s => `<a href="#${e(s.id)}"><span>${e(s.label)}</span><span aria-hidden="true">${spanPages(s)}</span></a>`).join('');
   const activeSeason = seasonNav.closest('details').dataset.currentSeason;
   seasonNav.querySelectorAll('a').forEach(link => markCurrentLink(link, activeSeason));
   document.querySelector('#search-count').textContent = query ? `${found.length} z ${D.seasons.length} sezonów` : '';
@@ -233,9 +284,9 @@ function overview() {
   const ns=totals();
   return `<div class="hero"><div><span class="eyebrow">ALBUM 25-LECIA / TOM II</span><h1>Kolejne zimy.<br><em>Nasze historie.</em></h1><p class="intro">Od wyników na mecie do tego, co pamiętamy do dziś. Warsztat albumu AZS Winter Cup: 14 sezonów, ludzie i wspólne wspomnienia.</p><a class="button" href="#${D.seasons[0].id}">Zacznij od sezonu 2012/13 →</a></div><div class="hero-art" aria-label="25 lat AZS Winter Cup"><span class="art-caption">ATMOSFERA<br>ZABAWA<br>SPORT</span><span class="big">25<span class="red">.</span></span><span class="pole"></span></div></div>
   ${stats(ns.map((n,i)=>[n,['kart sezonów','tabele generalne','streszczenia NTN','adresy galerii'][i]]))}
-  <div class="notice"><strong>Zakres ustalony: 2012/13–2025/26 + rozdział jubileuszowy</strong>Tom X-lecia kończy się na 2011/12. Nowy album obejmuje następne 14 sezonów. Sezonu 2026/27 nie uwzględniamy. Materiały są bazą do wspominania i pisania; statusy źródeł pokazują, co wymaga sprawdzenia.</div>
+  ${bookPlan()}
   ${sectionTitle('Sezon po sezonie','Wyniki · relacje · zdjęcia · notatki')}
-  <div class="season-grid">${D.seasons.map(s=>`<a class="season-card" href="#${s.id}"><div class="card-top"><span>SEZON ${e(s.roman)}</span><span>↗</span></div><h3>${e(s.label)}</h3><p>${e(s.workingAngle || 'Wyniki, relacje i zdjęcia do odtworzenia historii sezonu.')}</p><span class="pill ${planning[s.id]?.status==='Gotowe do składu'?'':'plan'}">${e(planning[s.id]?.status || 'Zbieramy materiały')}</span><div class="mini-counts"><span>${s.classifications.length}/6 tabel</span><span>${s.articles.filter(a=>a.summary).length} streszczeń</span><span>${s.galleries.length} galerii</span></div></a>`).join('')}</div>
+  <div class="season-grid">${D.seasons.map(s=>`<a class="season-card" href="#${s.id}"><div class="card-top"><span>SEZON ${e(s.roman)} · str. ${spanPages(s)}</span><span>↗</span></div><h3>${e(s.label)}</h3><p>${e(s.workingAngle || 'Wyniki, relacje i zdjęcia do odtworzenia historii sezonu.')}</p><span class="pill ${planning[s.id]?.status==='Gotowe do składu'?'':'plan'}">${e(planning[s.id]?.status || 'Zbieramy materiały')}</span><div class="mini-counts"><span>${s.classifications.length}/6 tabel</span><span>${s.articles.filter(a=>a.summary).length} streszczeń</span><span>${s.galleries.length} galerii</span></div></a>`).join('')}</div>
   ${sectionTitle('Jak pracujemy','Materiały → wspomnienia → tekst')}
   <div class="two-col"><div class="panel"><h3>Najpierw przypominamy sobie sezon</h3><ol><li>Otwórz generalki, relacje i galerie.</li><li>Dopisz luźne skojarzenia oraz nazwiska do rozmów.</li><li>Zapisz pomysł na tekst i wybór kadrów.</li></ol></div><div class="panel"><h3>Wspólna baza, lokalne notatki</h3><p>HTML działa po otwarciu pliku oraz na GitHub Pages. Materiały źródłowe są częścią pliku. Twoje dopiski zapisują się tylko w tej przeglądarce; przy przekazaniu pracy użyj „Eksport notatek”.</p><button class="secondary" id="download-research">Pobierz bazę materiałów JSON ↓</button></div></div>`;
 }
@@ -289,18 +340,11 @@ function seasonArchive(s) {
 }
 function layoutControls(s) {
   function choose(key,label,choices) {
-    const current=planning[s.id]?.[key];
+    const current=planning[s.id]?.[key]??(key==='storyPosition'&&s.id==='s2012-13'?'right':'');
     return `<label class="field">${label}<select data-scope="${s.id}" data-field="${key}">${Object.entries(choices).map(([v,t])=>`<option value="${v}" ${v===current?'selected':''}>${t}</option>`).join('')}</select></label>`;
   }
   return `<details class="layout-options"><summary>Układ rozdziału i zdjęć</summary>
     <div class="fields-grid">
-    ${choose('pageOrder','Po otwarciu sezonu',{
-      'story-memory-results':'Kronika · Chwila dla Ciebie · Wyniki',
-      'story-results-memory':'Kronika · Wyniki · Chwila dla Ciebie',
-      'memory-story-results':'Chwila dla Ciebie · Kronika · Wyniki',
-      'memory-results-story':'Chwila dla Ciebie · Wyniki · Kronika',
-      'results-story-memory':'Wyniki · Kronika · Chwila dla Ciebie',
-      'results-memory-story':'Wyniki · Chwila dla Ciebie · Kronika'})}
     ${choose('heroPosition','Zdjęcie otwierające',{below:'Pod tytułem',above:'Nad tytułem'})}
     ${choose('storyPosition','Zdjęcie w kronice',{below:'Pod tekstem',above:'Nad tekstem',left:'Po lewej',right:'Po prawej',...(s.id==='s2013-14'?{harenda:'Miniatura przy Harendzie'}:{})})}
     ${choose('memoryPosition','Zdjęcie w rubryce „Chwila dla Ciebie”',{auto:'Domyślnie',left:'Po lewej',right:'Po prawej',above:'Nad tekstem',below:'Pod tekstem'})}
@@ -321,11 +365,7 @@ function arrangedPhoto(s,n,body,position) {
 const blockTypes={text:'Tekst',photo:'Zdjęcie z podpisem',quote:'Cytat',anecdote:'Anegdota'};
 function blockField(k){return /^box[a-f0-9]{16}(Meta|Title|Body|Credit)$/.test(k)}
 function blockImage(k){return /^box[a-f0-9]{16}Image$/.test(k)}
-function pageSequence(notes){
-  if(!notes.pageOrder)return chapterPages;
-  const order=notes.pageOrder.split('-');
-  return [chapterPages[0],...chapterPages.slice(1).sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id))];
-}
+function pageSequence(){return chapterPages}
 function blockList(notes){
   const order=pageSequence(notes).map(p=>p.id);
   const items=[];
@@ -447,9 +487,12 @@ function seasonContent(s) {
   }).join('');
   return `<section class="planning season-content" aria-labelledby="${s.id}-content-heading">
     <div class="proof-controls">
-      <h2 id="${s.id}-content-heading">Treść rozdziału</h2>
+      <h2 id="${s.id}-content-heading">Treść rozdziału · str. ${spanPages(s)}</h2>
       <a class="button secondary" href="#${s.id}:podglad">Zobacz podgląd →</a>
     </div>
+    <p>${startPage(s)} · otwarcie po prawej &nbsp; / &nbsp; ${startPage(s)+1}–${startPage(s)+2} · rozkładówka fotograficzna z kroniką i anegdotami &nbsp; / &nbsp; ${startPage(s)+3} · wyniki po lewej</p>
+    ${field(s.id,'editionColor','Kolor edycji · kod HEX','#a92e27','input')}
+
     ${layoutControls(s)}
     ${blockEditor(s)}
     <div class="fields-grid">
@@ -520,7 +563,10 @@ function proofRanking(c) {
   return `<section class="proof-result"><h4>${e(categoryLabels[c.category])}</h4><table><thead><tr><th scope="col">M.</th><th scope="col">${team?'Uczelnia':'Zawodnik / zawodniczka'}</th><th scope="col">Pkt</th></tr></thead><tbody>${c.rows.map(r=>`<tr><td>${e(r.place)}</td><td>${e(r.name)}${team?'':`<small>${e(r.university)}</small>`}</td><td>${e(Number(r.points).toLocaleString('pl-PL'))}</td></tr>`).join('')}</tbody></table></section>`;
 }
 function proofSheet(s,label,content) {
-  return `<section class="proof-sheet"><header class="proof-running-head"><span>AZS WINTER CUP / 25 LAT</span><span>${e(s.label)} · ${e(label)}</span></header>${content}</section>`;
+ const offset=chapterPages.findIndex(p=>p.title===label),n=startPage(s)+offset;
+ const color=planning[s.id]?.editionColor?.trim()||'';
+ const accent=/^#[0-9a-f]{6}$/i.test(color)?color:'#a92e27';
+ return `<section class="proof-sheet season-leaf" data-folio="${n}" style="--edition:${accent}"><header class="proof-running-head"><span>${e(s.label)} · ${e(label)}</span><span>Str. ${n}</span></header>${content}</section>`;
 }
 function proofLetter(s,notes) {
   const title=notes.albumMemoryTitle?.trim();
@@ -559,7 +605,7 @@ function proofChapter(s) {
   const story=`<section class="proof-story"><h3>Kronika sezonu</h3>${notes.draft && notes.draft===reconstructed[s.id]?.draft ? "<p><small>Rekonstrukcja z rozmowy · szkic do weryfikacji</small></p>" : ""}${proofText(notes.draft,'Tu pojawi się tekst z pola „Szkic tekstu do albumu” w zakładce Treść i notatki.')}</section>`;
   const memory=proofLetter(s,notes);
   const results=`<section class="proof-results"><h3>Karta wyników · ${e(s.label)}</h3><p class="proof-results-caption">Klasyfikacje końcowe sezonu. Top 10 SL/GS oraz uczelnie kobiet i mężczyzn.</p><div class="proof-results-grid">${categoryOrder.map(category=>proofRanking(s.classifications.find(c=>c.category===category))).join('')}</div><p class="proof-credit">Źródło: oficjalne archiwum wyników AZS Winter Cup. Nazwy i kolejność według dokumentów źródłowych.${s.label==='2016/17'?' W rankingu mężczyzn sklasyfikowano osiem uczelni.':''}</p></section>`;
-  const content = {opening, story:arrangedPhoto(s,2,story,notes.storyPosition), results, memory};
+  const content = {opening, story:arrangedPhoto(s,2,story,notes.storyPosition??(s.id==='s2012-13'?'right':'below')), results, memory};
   const blocks=blockList(notes).filter(b=>!b.hidden);
   const extra=(page,side)=>blocks.filter(b=>b.page===page&&b.side===side).map(b=>proofExtra(notes,b)).join('');
   const pages=pageSequence(notes).map(page=>proofSheet(s,page.title,extra(page.id,'before')+content[page.id]+extra(page.id,'after'))).join('');
@@ -576,7 +622,7 @@ function openingProof(notes) {
     const legacy=n===7&&!notes[key]?.trim()?openingTexts.authors.filter(a=>notes[a.key]?.trim()):[];
     const copy=legacy.length?legacy.map(a=>`<h3>${e(a.author)}</h3>${proofText(notes[a.key],'')}`).join(''):proofText(notes[key],hint);
     const art=pics.map(({id,label})=>`<div class="front-art ${id.endsWith('Logo')?'front-logo':''}">${isChapterImage(notes[id])?`<img src="${e(notes[id])}" alt="${e(label)}">`:e(label)}</div>`).join('');
-    return `<section class="proof-sheet opening-sheet" data-opening="${n}">
+    return `<section class="proof-sheet opening-sheet" data-opening="${n}" data-folio="${n}">
       <header class="proof-running-head"><span>AZS WINTER CUP / 25 LAT</span><span>${String(n).padStart(2,'0')}</span></header>
       ${!pics.length||n===3?`<h2>${e(title)}</h2>`:''}
       ${pics.length?art+(notes['frontCaption'+n]?.trim()?`<p class="proof-credit">${e(notes['frontCaption'+n])}</p>`:''):`<div class="opening-text">${copy}</div>`}
@@ -585,20 +631,14 @@ function openingProof(notes) {
 }
 function albumPreviewPage() {
   const global=planning.global || {};
-  const updated=D.medalsUpdated;
-  const hall=updated?`<section class="proof-sheet proof-hall"><header class="proof-running-head"><span>AZS WINTER CUP / 25 LAT</span><span>Hall of Fame</span></header><h2>Hall of Fame</h2><p class="proof-results-caption">Medale zawodów SL/GS: baza pierwszego albumu i sezony 2012/13–2025/26.</p>${updated.tables.map(t=>`<section class="proof-hall-gender"><h3>${t.gender==='K'?'Kobiety':'Mężczyźni'}</h3>${medalTable(t.rows)}</section>`).join('')}<p class="proof-credit">Kolejność według złotych, srebrnych i brązowych medali. Puchary jubileuszowe, równoległe i team event pozostają poza tabelą.</p></section>`:'';
   return `<section class="proof-workspace">
     ${proofControls()}
-    <p class="proof-help"><a href="#wstep">Edytuj otwarcie albumu</a> · Teksty sezonów: ${D.seasons.filter(s=>planning[s.id]?.draft?.trim()).length}/${D.seasons.length}.</p>
+    <label class="book-toggle"><input type="checkbox"> Pokaż rozkładówki</label><p class="proof-help">96 stron planu · <a href="#start">Plan albumu</a> · <a href="#wstep">Wprowadzenie</a> · Teksty sezonów: ${D.seasons.filter(s=>planning[s.id]?.draft?.trim()).length}/${D.seasons.length}.</p>
     <div class="proof-document" data-output-name="azs-wintercup-album-podglad.html" data-output-title="AZS Winter Cup — podgląd albumu 25-lecia">
-      ${openingProof(global)}
+      ${extraProof(covers.slice(0,2),global)}${openingProof(global)}
       ${D.seasons.map(proofChapter).join('')}
-      <section class="proof-sheet">
-        <header class="proof-running-head"><span>AZS WINTER CUP / 25 LAT</span><span>Rozdział jubileuszowy</span></header>
-        <h2>Kolejne pokolenia</h2>
-        ${proofText(global.albumAnniversary,'Tekst rozdziału jubileuszowego do uzupełnienia w jego sekcji redakcyjnej.')}
-      </section>
-      ${hall}
+      ${extraProof(milestone,global)}${medalSpread()}
+      ${extraProof([...portraits,...memories,...ending,...covers.slice(2)],global)}
     </div>
   </section>`;
 }
@@ -610,34 +650,39 @@ function downloadProof() {
   const blob=new Blob([html],{type:'text/html;charset=utf-8'});
   const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=proof.dataset.outputName;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
 }
-function introPage() {
+function materialRows(items){
   const notes=planning.global||{};
   const legacy=openingTexts.authors.filter(a=>notes[a.key]?.trim());
-  return `<h1 class="route-title">Wprowadzenie do albumu</h1>
-  <p>Strony 1–12 · <a href="#podglad">Zobacz podgląd albumu →</a></p>
-  <p class="muted">Rozwiń stronę, żeby dodać materiał. Do podglądu trafiają teksty, grafiki i podpisy. Opisy kadrów i uwagi do składu zostają w redakcji. Zachowaj oryginały zdjęć do druku.</p>
-  ${frontPages.map(({n,title,key,hint,pics})=>`<details class="layout-options front-row" ${n===1?'open':''}>
-    <summary><span>Str. ${String(n).padStart(2,'0')}</span> ${e(title)}</summary>
+  return items.map(({n,title,key,hint,pics,copy})=>`<details class="layout-options front-row" ${n===1?'open':''}>
+    <summary><span>${folio(n)}</span> ${e(notes['featureTitle'+n]?.trim()||title)}</summary>
     <p>${e(hint)}</p>
+    ${copy&&pics.length?field('global','featureTitle'+n,'Tytuł lub imię i nazwisko',title,'input'):''}
     ${pics.map(({id,label})=>`<fieldset class="chapter-photo-fields"><legend>${e(label)}</legend>
     <img class="extra-thumb" alt="${e(label)}" ${isChapterImage(notes[id])?'src="'+e(notes[id])+'"':'hidden'}>
     <label class="field">Wybierz plik<input type="file" accept="image/jpeg,image/png,image/webp" data-chapter-image="${id}" data-scope="global"></label>
     <p data-image-status role="status">${notes[id]?'Dodano do podglądu.':'JPG, PNG lub WebP'}</p>
     <button class="secondary" data-remove-chapter-image ${notes[id]?'':'hidden'}>Usuń grafikę</button></fieldset>`).join('')}
-    ${field('global',key,pics.length?'Materiały do składu':n===7?'Wspólny tekst autorów':title,hint)}
+    ${field('global',key,copy?'Tekst do albumu':pics.length?'Materiały do składu':n===7?'Wspólny tekst autorów':title,hint)}
     ${pics.length?field('global','frontCaption'+n,'Podpis i autorstwo','','input'):''}
     ${n===7&&legacy.length?`<details><summary>Wcześniejsze teksty autorów</summary><p>Podgląd pokazuje te teksty, dopóki wspólne pole jest puste.</p>${legacy.map(a=>field('global',a.key,a.author)).join('')}</details>`:''}
     ${field('global','frontNote'+n,'Uwagi do składu · str. '+n,'Kadrowanie, układ, ustalenia z autorem…')}
-  </details>`).join('')}
+  </details>`).join('');
+}
+function introPage() {
+  return `<h1 class="route-title">Wprowadzenie do albumu</h1>
+  <p>Strony 1–12 · <a href="#podglad">Zobacz podgląd albumu →</a></p>
+  <p class="muted">Rozwiń stronę, żeby dodać materiał. Do podglądu trafiają teksty, grafiki i podpisy. Opisy kadrów i uwagi do składu zostają w redakcji. Zachowaj oryginały zdjęć do druku.</p>
+  <p>Strona 1 to prawa połowa rozkładówki z <a href="#okladka">wewnętrzną stroną okładki</a>. Do rozważenia we wstępie – pierwsze dziesięć sezonów, do 2011/12 włącznie.</p>
+  ${materialRows(frontPages)}
   ${field('global','intro','Uwagi do całego wprowadzenia')}
   ${sectionTitle('Rytm rozdziału sezonowego','Wspólny układ')}
   <div class="panel"><ol>
     <li>Otwarcie z nazwą edycji, latami sezonu i dużym zdjęciem.</li>
-    <li>Kronika sezonu oparta na relacjach i zdjęcie z zawodów.</li>
-    <li>„Chwila dla Ciebie z Winter Cupa” – list z portretem i podpisem.</li>
+    <li>Lewa strona rozkładówki ze zdjęciem i kroniką sezonu.</li>
+    <li>Prawa strona rozkładówki ze zdjęciem i historią „Chwila dla Ciebie z Winter Cupa”.</li>
     <li>Karta wyników z sześcioma klasyfikacjami.</li>
   </ol></div>
-  <p class="source-note">Objętość i termin wydania nie są ustalone. Ten układ służy do planowania; zakres zdjęć oraz rozkład stron zmienimy po zebraniu materiałów.</p>
+  <p class="source-note">Plan obejmuje 92 strony środka i 4 strony okładki. Ten układ służy do planowania; zakres zdjęć oraz rozkład stron zmienimy po zebraniu materiałów.</p>
   ${sectionTitle('Co bierzemy z pierwszego albumu?','Analiza wzorca: 60 stron PDF')}
   <div class="panel"><p>Wzorzec łączy edytorial, kroniki sezonów, „kartę sławy” z wynikami, fotograficzne rozkładówki, tabelę medalową i osobiste wspomnienia w „Gadających głowach”. Nowy tom zachowuje ten rytm, a historie i rozmówców przypisujemy już przy zbieraniu materiałów do sezonów.</p><p class="source-note">Źródło: album X-lecia AZS Winter Cup, 2013; PDF s. 4, 6, 8–39 i 48–57. Oryginał w plikach użytkownika, nie jest dołączany do publikacji.</p></div>`;
 }
@@ -689,11 +734,9 @@ function interviewPersonPage(person) {
   ${seasons.length?`${sectionTitle('Kontekst z planów sezonów','Materiały pomocnicze do wywiadu')}${seasons.map(s=>`<details class="panel interview-season-context"><summary>${e(s.label)} · pytania i tropy</summary>${planning[s.id]?.questions?`<h3>Pytania zapisane w planie sezonu</h3><p class="note-readonly">${e(planning[s.id].questions)}</p>`:''}${planning[s.id]?.memories?`<h3>Wspomnienia z planu</h3><p class="note-readonly">${e(planning[s.id].memories)}</p>`:''}${s.editorialQuestions.length?`<h3>Robocze pytania na podstawie relacji</h3>${list(s.editorialQuestions)}`:''}<p class="source-note"><a href="#${e(s.id)}:archiwum">Przejdź do relacji i galerii sezonu →</a></p></details>`).join('')}`:''}
   <nav class="previous-next"><a href="#rozmowy">← Wszyscy rozmówcy</a></nav>`;
 }
-function anniversaryPage() {
-  return `<span class="eyebrow">ROZDZIAŁ JUBILEUSZOWY</span><h1 class="route-title">Co zostaje<br>po tych zimach?</h1><p class="muted">Miejsce na domknięcie 14 sezonów. Tu połączymy pokolenia, a potem przejdziemy do Hall of Fame.</p>
-  <div class="wireframe"><div class="photo-slot tall">WSPÓLNY PORTRET / SPOTKANIE POKOLEŃ<br>Do zaplanowania z organizatorami i Michałem.</div><div class="wire-text"><h2>Te same emocje,<br>kolejne twarze.</h2><p>Pomysł redakcyjny: krótkie wypowiedzi dawnych i obecnych zawodników, zestawione ze zdjęciami „wtedy i dziś”.</p><p class="fake-quote">Miejsce na autentyczny cytat po rozmowie.</p><p class="byline">Bez fikcyjnych cytatów i podpisów.</p></div><div class="photo-slot">WTEDY / DZIŚ<br>Ta sama osoba, stok lub drużyna.</div></div>
-  <div class="two-col"><div class="panel"><h3>Możliwe wątki</h3><ul><li>Jak zmienił się sportowy poziom ligi i organizacja zawodów?</li><li>Co pozostało z relacji poza trasą?</li><li>Jak nowe pokolenie opowiada własny Winter Cup?</li></ul></div><div class="panel"><h3>Do zebrania</h3><ul class="checklist"><li>Głos organizatorów na jubileusz.</li><li>Wspólna fotografia i podpisane portrety.</li><li>Autentyczne wspomnienia z rozmów.</li><li>Zweryfikowane liczby do podsumowania.</li></ul></div></div>
-  <div class="planning"><div class="fields-grid">${field('global','anniversary','Pomysły do rozdziału jubileuszowego','Sceny, osoby, zdjęcia i wspólne motywy.')}${field('global','albumAnniversary','Tekst rozdziału jubileuszowego do albumu','Wersja tekstu przeznaczona do podglądu i korekty.')}</div></div>`;
+function anniversaryPage(){
+ return materialView('Podsumowanie statystyczne','Strona 69 otwiera część jubileuszową. Na stronach 70–71 prezentujemy wszystkie medale SL i GS kobiet i mężczyzn.',milestone)+
+ `<p><a href="#hall">Baza medalowa i źródła</a></p>${field('global','anniversary','Uwagi do rozkładówki medalowej')}${field('global','albumAnniversary','Szkic jubileuszowy · do wykorzystania we wstępie lub wspomnieniach')}${medalSpread()}`;
 }
 function medalTable(rows,breakdown=false) {
   const medals=v=>`${v?.gold || 0} / ${v?.silver || 0} / ${v?.bronze || 0}`;
@@ -733,9 +776,9 @@ function route() {
   const s=D.seasons.find(x=>x.id===id);
   let key='';try{key=decodeURIComponent(section || '');}catch{}
   const person=id==='osoba'?interviewPeople().find(p=>p.key===key):null;
-  const pages={start:overview,wstep:introPage,rozmowy:interviewsPage,jubileusz:anniversaryPage,hall:hallPage,podglad:albumPreviewPage};
+  const pages={start:overview,sezony:seasonIndex,okladka:()=>materialView('Okładka','Cztery strony poza numeracją środka. Wewnętrzna strona przedniej okładki i strona 1 tworzą jedną fotografię z logo po prawej.',covers),galeria:()=>materialView('Galeria Sław','Strony 72–79 · sześć proponowanych sylwetek i dwie otwarte strony. Własny tytuł zastępuje propozycję.',portraits),wspomnienia:memoryView,koniec:()=>materialView('Zakończenie','Strona 92 · ostatnia strona środka.',ending),wstep:introPage,rozmowy:interviewsPage,jubileusz:anniversaryPage,hall:hallPage,podglad:albumPreviewPage};
   main.innerHTML=id==='osoba'?interviewPersonPage(person):s?seasonPage(s,seasonTab(section)):(pages[id] || overview)();
-  document.title=`${id==='osoba'?(person?.name || 'Karta wywiadu'):s?s.label:({wstep:'Wstęp',rozmowy:'Do przepytania',jubileusz:'Jubileusz',hall:'Hall of Fame',podglad:'Podgląd albumu'}[id] || 'Warsztat albumu')} · AZS Winter Cup 25`;
+  document.title=`${id==='osoba'?(person?.name || 'Karta wywiadu'):s?s.label:({okladka:'Okładka',galeria:'Galeria Sław',wspomnienia:'Wspomnienia',koniec:'Podziękowania',sezony:'Historia sezonów',wstep:'Wstęp',rozmowy:'Do przepytania',jubileusz:'Jubileusz',hall:'Hall of Fame',podglad:'Podgląd albumu'}[id] || 'Warsztat albumu')} · AZS Winter Cup 25`;
   document.body.classList.toggle('proof-mode',id==='podglad' || Boolean(s && seasonTab(section)==='podglad'));
   renderNav(id, s);
   window.scrollTo({top:0});
