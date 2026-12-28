@@ -45,11 +45,18 @@ const categoryLabels = {GS_K:'Gigant · kobiety',SL_K:'Slalom · kobiety',GS_M:'
 const categoryOrder = Object.keys(categoryLabels);
 const seasonTabs = [{id:'tresc',label:'Treść i notatki'},{id:'podglad',label:'Podgląd'},{id:'archiwum',label:'Archiwum i wiedza'}];
 const seasonTabAliases = {uklad:'podglad',tresc:'tresc',plan:'tresc',archiwum:'archiwum',wyniki:'archiwum',relacje:'archiwum',galerie:'archiwum',podglad:'podglad'};
-let planning = {};
+const reconstructed = D.editorial;
+const originalFrames = D.frames;
+let planning = cleanPlanning(reconstructed);
 let activeCategory = 'GS_K';
 let pendingSeasonTabFocus = null;
 let storageOk = true;
-try { const saved = JSON.parse(localStorage.getItem(storageKey) || '{}'); planning = cleanPlanning(saved); }
+try {
+  const saved = cleanPlanning(JSON.parse(localStorage.getItem(storageKey) || '{}'));
+  for (const [scope, fields] of Object.entries(saved)) {
+    planning[scope] = {...planning[scope], ...fields};
+  }
+}
 catch { storageOk = false; }
 
 function e(v) { return String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -266,7 +273,7 @@ function seasonContent(s) {
   const photoFields = chapterPhotos.map(({key,label}, index)=>{
     const number=index+1;
     const imageKey=chapterImageKeys[index];
-    const hasImage=Boolean(planning[s.id]?.[imageKey]);
+    const hasImage=Boolean(planning[s.id]?.[imageKey] ?? (number===3 && originalFrames[s.id]));
     return `<fieldset class="chapter-photo-fields">
       <legend>Zdjęcie 0${number} · ${e(label)}</legend>
       ${field(s.id,key,`Kadr zdjęcia 0${number}`,'Nazwa pliku, link lub opis kadru.','textarea')}
@@ -333,7 +340,8 @@ function proofText(value,placeholder) {
 function proofPhoto(s,n,large=false) {
   const caption=planning[s.id]?.[`albumCaption${n}`];
   const image=planning[s.id]?.[chapterImageKeys[n - 1]];
-  const content=isChapterImage(image)
+  const originals=n===3 && image==null && originalFrames[s.id];
+  const content=originals ? originals.map(([alt,src])=>`<img class="proof-photo-image" src="${src}" alt="${e(alt)}">`).join('') : isChapterImage(image)
     ? `<img class="proof-photo-image" src="${e(image)}" alt="${caption?'':`Zdjęcie 0${n}`}">`
     : `<div class="proof-photo-frame"><span>Zdjęcie 0${n}</span><small>Miejsce na wybrany kadr</small></div>`;
   return `<figure class="proof-photo ${large?'proof-photo-large':''}">${content}<figcaption>${caption?e(caption):'<span class="proof-placeholder">Podpis zdjęcia do uzupełnienia.</span>'}</figcaption></figure>`;
@@ -354,7 +362,7 @@ function proofChapter(s) {
     ${proofPhoto(s,1,true)}
     ${subtitle ? `<p class="proof-subtitle">${e(subtitle)}</p>` : ''}
     ${notes.writer ? `<p class="proof-byline">Tekst: ${e(notes.writer)}</p>` : ''}`;
-  const story=`<section class="proof-story"><h3>Kronika sezonu</h3>${proofText(notes.draft,'Tu pojawi się tekst z pola „Szkic tekstu do albumu” w zakładce Treść i notatki.')}</section>`;
+  const story=`<section class="proof-story"><h3>Kronika sezonu</h3>${notes.draft && notes.draft===reconstructed[s.id]?.draft ? "<p><small>Rekonstrukcja z rozmowy · szkic do weryfikacji</small></p>" : ""}${proofText(notes.draft,'Tu pojawi się tekst z pola „Szkic tekstu do albumu” w zakładce Treść i notatki.')}</section>`;
   const memoryText=proofText(notes.albumQuote,'Miejsce na wybrane wspomnienie lub cytat. Uzupełnij pole „Wspomnienie / cytat do albumu”.');
   const byline=notes.albumQuote?.trim()?`<p class="proof-byline">${notes.albumQuoteAuthor?e(notes.albumQuoteAuthor):'<span class="proof-placeholder">Autor wspomnienia do uzupełnienia.</span>'}</p>`:'';
   const memory=notes.albumMemoryTitle?.trim()
@@ -544,7 +552,7 @@ function hallPage() {
   <div class="planning"><div class="fields-grid">${field('global','hallRules','Szczegóły zasad tabeli medalowej','Uzgodnione: medale zawodów SL/GS + osobno zwycięstwa sezonów. Doprecyzować finały, jubileuszowe, remisy i ewentualne wyjątki.')}${field('global','hallNotes','Osoby, portrety i tropy do Hall of Fame','Kto powinien dostać osobny portret? Jakie zdjęcie i cytat?')}</div></div>`;
 }
 function route() {
-  const [id='start',section]=location.hash.slice(1).split(':');
+  const [id,section]=(location.hash.slice(1)||'s2012-13:podglad').split(':');
   const s=D.seasons.find(x=>x.id===id);
   let key='';try{key=decodeURIComponent(section || '');}catch{}
   const person=id==='osoba'?interviewPeople().find(p=>p.key===key):null;
@@ -562,7 +570,12 @@ function download(filename, data) {
   const u=URL.createObjectURL(blob),a=document.createElement('a'); a.href=u; a.download=filename; a.click(); setTimeout(()=>URL.revokeObjectURL(u),1000);
 }
 function save() {
-  try {localStorage.setItem(storageKey,JSON.stringify(planning)); storageOk=true; document.querySelector('#save-status').textContent='Zapisano w tej przeglądarce. Eksportuj notatki, aby przekazać je zespołowi.';}
+  try {const edits = {};
+    for (const [scope, fields] of Object.entries(planning)) {
+      const changes = Object.entries(fields).filter(([k,v])=>v!==reconstructed[scope]?.[k]);
+      if (changes.length) edits[scope]=Object.fromEntries(changes);
+    }
+    localStorage.setItem(storageKey,JSON.stringify(edits)); storageOk=true; document.querySelector('#save-status').textContent='Zapisano w tej przeglądarce. Eksportuj notatki, aby przekazać je zespołowi.';}
   catch {storageOk=false;document.querySelector('#save-status').textContent='Przeglądarka nie pozwala na trwały zapis. Użyj eksportu, zanim zamkniesz stronę.';}
 }
 function isChapterImage(value) {

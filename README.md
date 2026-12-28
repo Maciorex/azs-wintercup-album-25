@@ -78,3 +78,7 @@ Przegląd sezonów i luźne notatki, następnie rozmowy z: Adamem Chrapkiem, Fil
 Priorytet archiwalny: indeks prywatnych zdjęć Michała/AZS, brakujące galerie IV/V eliminacji 2012/13 i pięciu eliminacji 2025/26 oraz konflikty linków FB. Dalej: druga korekta wyników i identyfikacja zmian nazwisk w Hall of Fame. Nie traktować nieodczytanych albumów ani indeksu artykułów jako opracowanych materiałów.
 
 **Następne kroki:** przegląd kart, planowanie stron i dopisywanie wspomnień; uzupełnienie luk oraz korekta nazwisk.
+
+## Wersja robocza z 28 grudnia 2026
+
+[Warsztat i wytyczne](Start.html) prowadzą do kart sezonów. Plik site/seasons.json zawiera szkice i notatki redakcji na sezony 2012/13–2016/17. Grafiki z site/frames są osadzane bezpośrednio w index.html przez python3 tools/build.py. Własne zmiany w przeglądarce mają pierwszeństwo przed opublikowanymi polami. Eksport notatek zawiera treść i własne zdjęcia, odzyskane kadry są częścią strony. Nowe dopiski nie są automatycznie publikowane.

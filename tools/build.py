@@ -1,4 +1,5 @@
 """Zbuduj samowystarczalny index.html z materiałów research; bez zależności."""
+import base64
 import json
 from pathlib import Path
 
@@ -68,6 +69,15 @@ podium_summary = {
 data = {'as_of': '2026-11-05', 'scope': '2012/13–2025/26 + rozdział jubileuszowy',
         'seasons': seasons, 'medals': read('medals-baseline.json', {'tables': []}),
         'medalsUpdated': read('medals-updated.json', None), 'medalPodium': podium_summary}
+data['editorial'] = json.loads((ROOT/'site/seasons.json').read_text())
+data['frames'] = {}
+for path in sorted((ROOT/'site/frames').glob('*.png')):
+    season = 's' + path.name[:7]
+    caption = {'Adam': 'Adam Krawczyk w kasku i pomarańczowych goglach',
+               'Ania': 'Ania Berezik w goglach', 'Stowka': 'Banknot stuzłotowy w dłoni',
+               'Wojtek': 'Wojtek z Gliwic na mecie'}[path.stem[8:]]
+    src = 'data:image/png;base64,' + base64.b64encode(path.read_bytes()).decode('ascii')
+    data['frames'].setdefault(season, []).append([caption, src])
 payload = json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c').replace('\u2028', '\\u2028').replace('\u2029', '\\u2029')
 html = (ROOT/'site/template.html').read_text()
 html = html.replace('/* STYLES */', (ROOT/'site/styles.css').read_text() + '\n' + (ROOT/'site/proof.css').read_text())
