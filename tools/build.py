@@ -83,6 +83,11 @@ html = (ROOT/'site/template.html').read_text()
 html = html.replace('/* STYLES */', (ROOT/'site/styles.css').read_text() + '\n' + (ROOT/'site/proof.css').read_text())
 html = html.replace('/* DATA */', 'window.ALBUM_DATA = ' + payload + ';')
 html = html.replace('/* APP */', (ROOT/'site/app.js').read_text())
+poster_dir=ROOT/'site/posters'
+posters=json.loads((poster_dir/'sources.json').read_text())
+for item in posters:
+    item['src']='data:image/jpeg;base64,'+base64.b64encode((poster_dir/f"{item['year']}.jpg").read_bytes()).decode()
+html = html.replace('/* POSTER_DATA */[]',json.dumps(posters))
 (ROOT/'index.html').write_text(html)
 (ROOT/'.nojekyll').touch()
 print(f'index.html: {len(html.encode()):,} bajtów, {len(seasons)} kart sezonów')

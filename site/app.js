@@ -33,10 +33,21 @@ const openingTexts = {
     {key:'albumIntroZabski', author:'Maciej Żabski'}
   ]
 };
+const posterSet=/* POSTER_DATA */[];
+function posterGrid(notes,edit=false){
+ return `<div class="poster-grid ${edit?'poster-edit':''}">${posterSet.map(({year,url,src})=>{
+ const id='poster'+year, label=year+'/'+String(year+1).slice(-2),custom=isChapterImage(notes[id]);
+ const pic=`<img src="${custom?notes[id]:src}" alt="Plakat AZS Winter Cup ${label}">`;
+ return edit?`<fieldset><legend>${label}</legend>${pic}<a href="${url}" target="_blank" rel="noopener">Oryginał AZS ↗</a>
+ <label>Wymień plakat<input type="file" accept="image/jpeg,image/png,image/webp" data-chapter-image="${id}" data-scope="global"></label>
+ <span data-image-status role="status"></span><button type="button" class="secondary" data-remove-chapter-image ${custom?'':'hidden'}>Przywróć oryginał</button></fieldset>`:`<figure>${pic}<figcaption>${label}</figcaption></figure>`;
+ }).join('')}</div>`;
+}
+
 const frontPages=[
  ['Zdjęcie otwierające i logo','albumCoverIdeas','Wybór kadru, plik logo i wskazówki do składu.',['Zdjęcie otwierające','Logo AZS Winter Cup']],
  ['Stopka redakcyjna','albumCredits','Autorzy, redakcja, wydawca i informacje o publikacji.'],
- ['Plakaty poprzednich edycji AZS Winter Cup','albumPosters','Lista edycji, pliki i kolejność plakatów na planszy.',['Plansza z plakatami']],
+ ['Plakaty poprzednich edycji AZS Winter Cup','albumPosters','12 plakatów z sezonów 2014/15–2025/26. Każdy możesz wymienić osobno.',['Poprzednia plansza · archiwum']],
  ['Zdjęcie z zawodów','albumPhotoFour','Nazwa pliku, link lub opis kadru.',['Fotografia z zawodów']],
  ['Dariusz Piekut','albumIntroPiekut','Edytorial prezesa AZS Warszawa.'],
  ['Zdjęcie z zawodów','albumPhotoSix','Nazwa pliku, link lub opis kadru.',['Fotografia z zawodów']],
@@ -98,7 +109,7 @@ function medalSpread(){
  }).join('');
 }
 
-const frontImages=allMaterials.flatMap(p=>p.pics.map(pic=>pic.id));
+const frontImages=allMaterials.flatMap(p=>p.pics.map(pic=>pic.id)).concat(posterSet.map(p=>'poster'+p.year));
 const frontFields=allMaterials.flatMap(p=>[p.key,'featureTitle'+p.n,'frontNote'+p.n,...(p.pics.length?['frontCaption'+p.n]:[])]);
 const publicationFields = [...frontFields,'albumMemoryTitle','albumQuote','albumQuoteAuthor','albumCaption1','albumCaption2','albumCaption3','albumIntro','albumAnniversary',openingTexts.azs.key,...openingTexts.authors.map(({key})=>key)];
 const allowedFields = ['editionColor','pageOrder','heroPosition','storyPosition','memoryPosition','angle','writer','status','interviewees','questions','memories','draft','photos','todo','intro','albumCoverIdeas','hallRules','hallNotes','teamNotes','anniversary','layoutTitle',...chapterPhotos.map(({key})=>key),...earlierPageNotes.map(({key})=>key),...interviewFields,...publicationFields];
@@ -621,7 +632,7 @@ function openingProof(notes) {
   return frontPages.map(({n,title,key,hint,pics})=>{
     const legacy=n===7&&!notes[key]?.trim()?openingTexts.authors.filter(a=>notes[a.key]?.trim()):[];
     const copy=legacy.length?legacy.map(a=>`<h3>${e(a.author)}</h3>${proofText(notes[a.key],'')}`).join(''):proofText(notes[key],hint);
-    const art=pics.map(({id,label})=>`<div class="front-art ${id.endsWith('Logo')?'front-logo':''}">${isChapterImage(notes[id])?`<img src="${e(notes[id])}" alt="${e(label)}">`:e(label)}</div>`).join('');
+    const art=n===3?posterGrid(notes):pics.map(({id,label})=>`<div class="front-art ${id.endsWith('Logo')?'front-logo':''}">${isChapterImage(notes[id])?`<img src="${e(notes[id])}" alt="${e(label)}">`:e(label)}</div>`).join('');
     return `<section class="proof-sheet opening-sheet" data-opening="${n}" data-folio="${n}">
       <header class="proof-running-head"><span>AZS WINTER CUP / 25 LAT</span><span>${String(n).padStart(2,'0')}</span></header>
       ${!pics.length||n===3?`<h2>${e(title)}</h2>`:''}
@@ -657,7 +668,8 @@ function materialRows(items){
     <summary><span>${folio(n)}</span> ${e(notes['featureTitle'+n]?.trim()||title)}</summary>
     <p>${e(hint)}</p>
     ${copy&&pics.length?field('global','featureTitle'+n,'Tytuł lub imię i nazwisko',title,'input'):''}
-    ${pics.map(({id,label})=>`<fieldset class="chapter-photo-fields"><legend>${e(label)}</legend>
+    ${n===3?posterGrid(notes,true):""}
+    ${(n===3&&!notes.frontImage3?[]:pics).map(({id,label})=>`<fieldset class="chapter-photo-fields"><legend>${e(label)}</legend>
     <img class="extra-thumb" alt="${e(label)}" ${isChapterImage(notes[id])?'src="'+e(notes[id])+'"':'hidden'}>
     <label class="field">Wybierz plik<input type="file" accept="image/jpeg,image/png,image/webp" data-chapter-image="${id}" data-scope="global"></label>
     <p data-image-status role="status">${notes[id]?'Dodano do podglądu.':'JPG, PNG lub WebP'}</p>
@@ -832,6 +844,8 @@ function setChapterImage(input,image) {
   status.textContent=image?'Zdjęcie dodane do podglądu.':'Usunięto zdjęcie z podglądu.';
   const thumb=group.querySelector('.extra-thumb');
   if(thumb){thumb.hidden=!image;if(image)thumb.src=image;else thumb.removeAttribute('src')}
+  const poster=posterSet.find(p=>'poster'+p.year===key);
+  if(poster){group.querySelector('img').src=image||poster.src;status.textContent=image?'Wymieniono plakat.':'Przywrócono oryginał.'}
   group.querySelector('[data-remove-chapter-image]').hidden=!image;
 }
 document.querySelector('#season-search').addEventListener('input',renderSeasonLinks);
