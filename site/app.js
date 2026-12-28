@@ -5,14 +5,14 @@ const storageKey = 'azs-wintercup-album25-planning-v1';
 const chapterPhotos = [
   {key:'layoutHero', label:'Otwarcie'},
   {key:'layoutAction', label:'Kronika sezonu'},
-  {key:'layoutPortrait', label:'Wspomnienie'}
+  {key:'layoutPortrait', label:'Chwila dla Ciebie z Winter Cupa'}
 ];
 const chapterImageKeys = chapterPhotos.map((_, index)=>`albumImage${index + 1}`);
 const maxChapterImageLength = 300_000;
 const earlierPageNotes = [
   {key:'layoutStory', label:'Uwagi do kroniki'},
   {key:'layoutRanking', label:'Uwagi do karty wyników'},
-  {key:'layoutMemory', label:'Uwagi do wspomnienia'}
+  {key:'layoutMemory', label:'Uwagi do rubryki „Chwila dla Ciebie”'}
 ];
 const interviewFields = ['personName','interviewStatus','interviewLead','interviewDate','interviewTopics','interviewQuestions','interviewNotes','interviewQuotes','interviewFollowup'];
 const interviewStatuses = ['Do zaproszenia','Zaproszenie wysłane','Termin ustalony','Rozmowa odbyta','Opracowanie wywiadu','Gotowe'];
@@ -38,8 +38,8 @@ const allowedFields = ['pageOrder','heroPosition','storyPosition','memoryPositio
 const chapterPages = [
   {id:'opening', title:'Otwarcie sezonu'},
   {id:'story', title:'Kronika i sport'},
-  {id:'results', title:'Karta wyników'},
-  {id:'memory', title:'Ludzie i wspomnienia'}
+  {id:'memory', title:'Chwila dla Ciebie z Winter Cupa'},
+  {id:'results', title:'Karta wyników'}
 ];
 const categoryLabels = {GS_K:'Gigant · kobiety',SL_K:'Slalom · kobiety',GS_M:'Gigant · mężczyźni',SL_M:'Slalom · mężczyźni',TEAM_K:'Uczelnie · kobiety',TEAM_M:'Uczelnie · mężczyźni'};
 const categoryOrder = Object.keys(categoryLabels);
@@ -278,15 +278,15 @@ function layoutControls(s) {
   return `<details class="layout-options"><summary>Układ rozdziału i zdjęć</summary>
     <div class="fields-grid">
     ${choose('pageOrder','Po otwarciu sezonu',{
-      'story-results-memory':'Kronika · Wyniki · Wspomnienie',
-      'story-memory-results':'Kronika · Wspomnienie · Wyniki',
-      'memory-story-results':'Wspomnienie · Kronika · Wyniki',
-      'memory-results-story':'Wspomnienie · Wyniki · Kronika',
-      'results-story-memory':'Wyniki · Kronika · Wspomnienie',
-      'results-memory-story':'Wyniki · Wspomnienie · Kronika'})}
+      'story-memory-results':'Kronika · Chwila dla Ciebie · Wyniki',
+      'story-results-memory':'Kronika · Wyniki · Chwila dla Ciebie',
+      'memory-story-results':'Chwila dla Ciebie · Kronika · Wyniki',
+      'memory-results-story':'Chwila dla Ciebie · Wyniki · Kronika',
+      'results-story-memory':'Wyniki · Kronika · Chwila dla Ciebie',
+      'results-memory-story':'Wyniki · Chwila dla Ciebie · Kronika'})}
     ${choose('heroPosition','Zdjęcie otwierające',{below:'Pod tytułem',above:'Nad tytułem'})}
     ${choose('storyPosition','Zdjęcie w kronice',{below:'Pod tekstem',above:'Nad tekstem',left:'Po lewej',right:'Po prawej'})}
-    ${choose('memoryPosition','Zdjęcie we wspomnieniu',{auto:'Domyślnie',left:'Po lewej',right:'Po prawej',above:'Nad tekstem',below:'Pod tekstem'})}
+    ${choose('memoryPosition','Zdjęcie w rubryce „Chwila dla Ciebie”',{auto:'Domyślnie',left:'Po lewej',right:'Po prawej',above:'Nad tekstem',below:'Pod tekstem'})}
     </div><a class="button secondary" href="#${s.id}:podglad">Sprawdź układ w podglądzie</a>
   </details>`;
 }
@@ -299,7 +299,8 @@ const blockTypes={text:'Tekst',photo:'Zdjęcie z podpisem',quote:'Cytat',anecdot
 function blockField(k){return /^box[a-f0-9]{16}(Meta|Title|Body|Credit)$/.test(k)}
 function blockImage(k){return /^box[a-f0-9]{16}Image$/.test(k)}
 function pageSequence(notes){
-  const order=(notes.pageOrder||'').split('-');
+  if(!notes.pageOrder)return chapterPages;
+  const order=notes.pageOrder.split('-');
   return [chapterPages[0],...chapterPages.slice(1).sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id))];
 }
 function blockList(notes){
@@ -432,9 +433,15 @@ function seasonContent(s) {
       ${field(s.id,'draft','Szkic tekstu do albumu','Tekst pojawi się na stronie kroniki sezonu.')}
       ${field(s.id,'layoutTitle','Podtytuł sezonu (opcjonalnie)','Krótki dopisek do nagłówka edycji.','input')}
       ${field(s.id,'writer','Autor / osoba prowadząca','Ty / Antoni / do ustalenia','input')}
-      ${field(s.id,'albumMemoryTitle','Tytuł historyjki (opcjonalnie)','Tytuł ramki ze wspomnieniem i zdjęciem.','input')}
-      ${field(s.id,'albumQuote','Wspomnienie / cytat do albumu','Fragment na ostatnią stronę rozdziału.')}
-      ${field(s.id,'albumQuoteAuthor','Autor wspomnienia / cytatu','Imię i nazwisko','input')}
+      <section class="letter-editor" aria-labelledby="${s.id}-letter-heading">
+        <h3 id="${s.id}-letter-heading">Chwila dla Ciebie z Winter Cupa</h3>
+        <p class="source-note">Wasze historie · Stała rubryka sezonu. Portret i podpis dodasz poniżej w polach zdjęcia 03.</p>
+        <div class="fields-grid">
+          ${field(s.id,'albumMemoryTitle','Tytuł historii','Krótki tytuł do gazetowej winiety','input')}
+          ${field(s.id,'albumQuoteAuthor','Podpis pod listem','Imię, nazwisko lub miejscowość','input')}
+          ${field(s.id,'albumQuote','Wasza historia','Kochani, …')}
+        </div>
+      </section>
       <details class="chapter-detail-fields">
         <summary>Zdjęcia i podpisy</summary>
         ${photoFields}
@@ -492,6 +499,31 @@ function proofRanking(c) {
 function proofSheet(s,label,content) {
   return `<section class="proof-sheet"><header class="proof-running-head"><span>AZS WINTER CUP / 25 LAT</span><span>${e(s.label)} · ${e(label)}</span></header>${content}</section>`;
 }
+function proofLetter(s,notes) {
+  const title=notes.albumMemoryTitle?.trim();
+  const headline=title?`<h3><span>${e(title)}</span></h3>`:'';
+  const byline=notes.albumQuoteAuthor?.trim()
+    ? `<p class="proof-byline">${e(notes.albumQuoteAuthor.trim())}</p>`:'';
+  const copy=`<div class="letter-copy">${proofText(notes.albumQuote,'Miejsce na historię z sezonu '+s.label+'.')}</div>`;
+  const body=['above','below','left','right'].includes(notes.memoryPosition)
+    ? arrangedPhoto(s,3,copy,notes.memoryPosition) : proofPhoto(s,3)+copy;
+  return `<section class="reader-letter" aria-label="Chwila dla Ciebie z Winter Cupa">
+    <div class="letter-band">
+      <div class="letter-masthead">
+        <div class="letter-brand">Chwila <em>dla<br>Ciebie</em></div>
+        <span class="letter-edition">z Winter Cupa</span>
+      </div>
+      <div class="letter-label"><span>Wasze<br>historie</span>
+        <svg aria-hidden="true" viewBox="0 0 60 44" fill="#fffdf3" stroke="#90132f" stroke-width="1.6" stroke-linejoin="round">
+          <rect x="2" y="3" width="56" height="38" rx="2"/>
+          <path d="M3 40L30 17 57 40M3 4L30 25 57 4" fill="none"/>
+          <path d="M30 33C27 30 18 24 20 19Q23 12 30 18Q37 12 40 19C42 24 33 30 30 33Z" fill="#ffce36"/>
+        </svg>
+      </div>
+    </div>
+    <div class="letter-body">${headline}${body}${byline}</div>
+  </section>`;
+}
 function proofChapter(s) {
   const notes = planning[s.id] || {};
   const subtitle = notes.layoutTitle?.trim();
@@ -502,34 +534,8 @@ function proofChapter(s) {
     ${subtitle ? `<p class="proof-subtitle">${e(subtitle)}</p>` : ''}
     ${notes.writer ? `<p class="proof-byline">Tekst: ${e(notes.writer)}</p>` : ''}`;
   const story=`<section class="proof-story"><h3>Kronika sezonu</h3>${notes.draft && notes.draft===reconstructed[s.id]?.draft ? "<p><small>Rekonstrukcja z rozmowy · szkic do weryfikacji</small></p>" : ""}${proofText(notes.draft,'Tu pojawi się tekst z pola „Szkic tekstu do albumu” w zakładce Treść i notatki.')}</section>`;
-  const memoryText=proofText(notes.albumQuote,'Miejsce na wybrane wspomnienie lub cytat. Uzupełnij pole „Wspomnienie / cytat do albumu”.');
-  const byline=notes.albumQuote?.trim()?`<p class="proof-byline">${notes.albumQuoteAuthor?e(notes.albumQuoteAuthor):'<span class="proof-placeholder">Autor wspomnienia do uzupełnienia.</span>'}</p>`:'';
-  let memory=notes.albumMemoryTitle?.trim()
-    ? `<section class="proof-anecdote"><h3>${e(notes.albumMemoryTitle.trim())}</h3>${proofPhoto(s,3)}${memoryText}${byline}</section>`
-    : `<section class="proof-memory"><h3>Wspomnienie</h3>${notes.albumQuote?.trim()?`<blockquote>${memoryText}</blockquote>`:memoryText}${byline}</section>${proofPhoto(s,3)}`;
+  const memory=proofLetter(s,notes);
   const results=`<section class="proof-results"><h3>Karta wyników · ${e(s.label)}</h3><p class="proof-results-caption">Klasyfikacje końcowe sezonu. Top 10 SL/GS oraz uczelnie kobiet i mężczyzn.</p><div class="proof-results-grid">${categoryOrder.map(category=>proofRanking(s.classifications.find(c=>c.category===category))).join('')}</div><p class="proof-credit">Źródło: oficjalne archiwum wyników AZS Winter Cup. Nazwy i kolejność według dokumentów źródłowych.${s.label==='2016/17'?' W rankingu mężczyzn sklasyfikowano osiem uczelni.':''}</p></section>`;
-  if(['above','below','left','right'].includes(notes.memoryPosition)){
-    const anecdote=notes.albumMemoryTitle?.trim();
-    memory=`<section class="${anecdote?'proof-anecdote':'proof-memory'}"><h3>${e(anecdote||'Wspomnienie')}</h3>${arrangedPhoto(s,3,memoryText+byline,notes.memoryPosition)}</section>`;
-  }
-  if(s.id==='s2012-13' && notes.albumMemoryTitle?.trim()){
-    const copy=`<div class="letter-copy">${memoryText}</div>`;
-    const body=['above','below','left','right'].includes(notes.memoryPosition)
-      ? arrangedPhoto(s,3,copy,notes.memoryPosition) : proofPhoto(s,3)+copy;
-    memory=`<section class="reader-letter">
-      <div class="letter-band">
-        <div class="letter-brand">Chwila <em>dla<br>Ciebie</em></div>
-        <div class="letter-label"><span>Listy<br>czytelników</span>
-          <svg aria-hidden="true" viewBox="0 0 60 44" fill="#fffdf3" stroke="#90132f" stroke-width="1.6" stroke-linejoin="round">
-            <rect x="2" y="3" width="56" height="38" rx="2"/>
-            <path d="M3 40L30 17 57 40M3 4L30 25 57 4" fill="none"/>
-            <path d="M30 33C27 30 18 24 20 19Q23 12 30 18Q37 12 40 19C42 24 33 30 30 33Z" fill="#ffce36"/>
-          </svg>
-        </div>
-      </div>
-      <div class="letter-body"><h3><span>${e(notes.albumMemoryTitle.trim())}</span></h3>${body}${byline}</div>
-    </section>`;
-  }
   const content = {opening, story:arrangedPhoto(s,2,story,notes.storyPosition), results, memory};
   const blocks=blockList(notes).filter(b=>!b.hidden);
   const extra=(page,side)=>blocks.filter(b=>b.page===page&&b.side===side).map(b=>proofExtra(notes,b)).join('');
@@ -620,8 +626,8 @@ function introPage() {
   <div class="panel"><ol>
     <li>Otwarcie z nazwą edycji, latami sezonu i dużym zdjęciem.</li>
     <li>Kronika sezonu oparta na relacjach i zdjęcie z zawodów.</li>
+    <li>„Chwila dla Ciebie z Winter Cupa” – list z portretem i podpisem.</li>
     <li>Karta wyników z sześcioma klasyfikacjami.</li>
-    <li>Wspomnienie rozmówcy i portret lub zdjęcie ekipy.</li>
   </ol></div>
   <p class="source-note">Objętość i termin wydania nie są ustalone. Ten układ służy do planowania; zakres zdjęć oraz rozkład stron zmienimy po zebraniu materiałów.</p>
   ${sectionTitle('Co bierzemy z pierwszego albumu?','Analiza wzorca: 60 stron PDF')}

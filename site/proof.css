@@ -143,7 +143,11 @@
 .extra-copy{margin:24px 0;display:flow-root}
 .extra-copy:has(img){break-inside:avoid}
 
-/* Rubryka z listem Adama, sezon 2012/13 */
+/* Stała rubryka sezonu */
+.letter-editor{grid-column:1/-1;min-width:0;border-top:3px solid #bd123d;padding-top:18px}
+.letter-editor h3{margin:0 0 6px;font:bold italic 25px/1.2 Georgia,serif;color:#991132}
+.letter-editor .source-note{margin:0}
+.letter-editor .fields-grid{margin:16px 0 0}
 .proof-sheet .reader-letter{
   --berry:#bd123d; --navy:#222942;
   display:flow-root; margin:34px 1.5%; padding:0;
@@ -157,6 +161,8 @@
   justify-content:space-between;gap:12px;padding:14px 5% 16px;
   border-bottom:5px solid #ffcf38;
 }
+.letter-masthead{display:flex;align-items:center;gap:clamp(14px,2.4cqw,25px)}
+.letter-edition{background:#ffda53;color:#222942;padding:.22em .55em .28em;font:italic 700 clamp(16px,2.6cqw,25px)/1 Georgia,serif;white-space:nowrap;transform:rotate(-5deg);box-shadow:2px 3px #781832}
 .letter-brand{display:flex;align-items:center;gap:.22em;font:italic 700 clamp(38px,7cqw,65px)/1 Georgia,serif;letter-spacing:-.06em;text-shadow:1px 2px #801132}
 .letter-brand em{font-size:.46em;line-height:.91;letter-spacing:-.03em}
 .letter-label{display:flex;align-items:center;gap:12px;font:700 13px/1.18 Arial,sans-serif;letter-spacing:.09em;text-transform:uppercase}
@@ -168,7 +174,7 @@
 }
 .reader-letter h3 span{background:linear-gradient(transparent 77%,#ffda53 77%,#ffda53 93%,transparent 93%)}
 .reader-letter .letter-copy p{margin:0 0 .85em}
-.reader-letter .letter-copy p:first-child::first-letter{
+.reader-letter .letter-copy p:first-child:not(.proof-placeholder)::first-letter{
   float:left;color:var(--berry);font:bold 3.55em/.86 Georgia,serif;margin:.08em .06em 0 0
 }
 .reader-letter .letter-copy{display:flow-root}
@@ -179,6 +185,9 @@
 .reader-letter .letter-body > .proof-photo{
   width:40%;float:right;margin:14px 0 24px 6%
 }
+.reader-letter .proof-photo:has(.proof-photo-image + .proof-photo-image) .proof-photo-image{
+  max-height:24cqw;object-fit:contain;background:#fff
+}
 .reader-letter .proof-photo:before{
   content:"";position:absolute;top:-11px;left:28%;width:44%;height:25px;
   background:#f7d88ba6;transform:rotate(-9deg);box-shadow:inset 0 1px #fff8
@@ -188,26 +197,42 @@
   transform:rotate(-7deg);color:#fff;background:var(--berry);
   padding:3px 16px;font:bold italic 21px/1.18 Georgia,serif;text-align:center
 }
+.reader-letter .proof-photo figcaption:has(.proof-placeholder){
+  background:white;transform:none;margin:0 auto;padding:8px 0 0
+}
+.reader-letter .proof-photo figcaption:has(.proof-placeholder) .proof-placeholder{font-size:13px}
+.reader-letter .proof-photo figcaption{max-width:100%;overflow-wrap:anywhere}
 .reader-letter .proof-byline{
   clear:both;border-top:2px dotted #d5afa7;padding-top:14px;
   margin:0;color:#8f1436;font:bold 14px/1.5 Arial,sans-serif;text-transform:none;letter-spacing:.02em
 }
+@container (max-width:760px){
+  .letter-masthead{flex-direction:column;align-items:flex-end;gap:3px}
+  .letter-edition{transform:rotate(-3deg);font-size:16px}
+}
 @container (max-width:620px){
-  .letter-label span{display:none}
+  .letter-label{flex-direction:column-reverse;gap:6px;font-size:12px;text-align:center}
   .letter-label svg{width:37px}
   .proof-sheet .reader-letter{margin:18px 0;font-size:1.05rem}
   .reader-letter .letter-body > .proof-photo{float:none;width:84%;margin:30px auto;max-width:270px}
   .reader-letter .letter-body{padding:24px 6%}
-  .reader-letter .letter-copy p:first-child::first-letter{font-size:3em}
+  .reader-letter .flow-photo .proof-photo{margin:24px auto;max-width:90%}
+  .reader-letter .proof-photo:has(.proof-photo-image + .proof-photo-image) .proof-photo-image{max-height:45cqw}
+  .reader-letter .letter-copy p:first-child:not(.proof-placeholder)::first-letter{font-size:3em}
 }
 @container (max-width:340px){
-  .letter-label{display:none}
+  .reader-letter .letter-band{flex-wrap:wrap}
+  .letter-label{font-size:11px;letter-spacing:.02em}
   .letter-brand{font-size:32px}
 }
 @media print{
   body.proof-mode .proof-sheet .reader-letter{font-size:12pt;box-shadow:none;margin:6mm 2mm}
   body.proof-mode .reader-letter h3{font-size:35pt}
-  body.proof-mode .reader-letter .letter-brand{font-size:36pt}
+  body.proof-mode .reader-letter .letter-brand{font-size:32pt}
+  body.proof-mode .reader-letter .letter-edition{font-size:13pt}
+  body.proof-mode .reader-letter .letter-label{font-size:9pt}
+  body.proof-mode .reader-letter .proof-photo-image{max-height:83mm;object-fit:contain}
+  body.proof-mode .reader-letter .proof-photo:has(.proof-photo-image + .proof-photo-image) .proof-photo-image{max-height:46mm}
   body.proof-mode .reader-letter .letter-body>.proof-photo{width:39%;margin:4mm 0 6mm 7mm}
   body.proof-mode .reader-letter .proof-photo figcaption{font-size:13pt}
   body.proof-mode .reader-letter .proof-byline{font-size:9pt}
