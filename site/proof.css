@@ -126,3 +126,19 @@
 .flow-photo.flow-left .proof-photo{float:left;width:39%;margin:12px 22px 10px 0}
 .flow-photo.flow-right .proof-photo{float:right;width:39%;margin:12px 0 10px 22px}
 }
+.extras{margin:18px 0 30px;border:1px solid var(--line);padding:18px;background:var(--white)}
+.extra-row,.extra-card header,.shelved{display:flex;align-items:end;gap:12px;flex-wrap:wrap}
+.extra-row label{flex:1;min-width:145px;font-size:14px;font-weight:600;display:grid;gap:5px}
+.extra-row select{font:inherit;background:white;border:1px solid var(--line);padding:10px;color:var(--ink);width:100%;min-width:0}
+.extra-card{margin:20px 0;padding:16px;background:var(--paper);border-top:3px solid var(--dark);display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.extra-card header,.shelved{align-items:center;gap:8px}
+.extra-card header strong,.shelved span{margin-right:auto;overflow-wrap:anywhere}
+.extra-card button:disabled{opacity:.42;cursor:default}
+.extra-card button,.shelved button{font-size:14px;padding:8px 11px}
+.extra-card .chapter-photo-fields{margin:0}
+.extra-thumb{max-width:100%;max-height:150px}
+.shelved{border-top:1px solid var(--line);padding:12px 0}
+.extra-quote{border-left:4px solid var(--proof-accent);margin:24px 0;padding:10px 24px;break-inside:avoid}
+.extra-quote blockquote{margin:0;font:italic 1.3em/1.45 var(--proof-serif)}
+.extra-copy{margin:24px 0;display:flow-root}
+.extra-copy:has(img){break-inside:avoid}

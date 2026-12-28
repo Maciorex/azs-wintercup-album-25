@@ -108,7 +108,8 @@ function cleanPlanning(input) {
     out[scope] = {};
     for (const [key, value] of Object.entries(fields)) {
       if ((personScope?interviewFields:allowedFields).includes(key) && typeof value === 'string' && value.length <= 100000) out[scope][key] = value;
-      if (!personScope && scope !== 'global' && chapterImageKeys.includes(key) && (value === '' || isChapterImage(value))) out[scope][key] = value;
+      if (!personScope && scope !== 'global' && blockField(key) && typeof value === 'string' && value.length<=100000) out[scope][key]=value;
+      if (!personScope && scope !== 'global' && (chapterImageKeys.includes(key)||blockImage(key)) && (value === '' || isChapterImage(value))) out[scope][key] = value;
     }
   }
   return out;
@@ -294,6 +295,116 @@ function arrangedPhoto(s,n,body,position) {
   if(position==='left'||position==='right')return `<div class="flow-photo flow-${position}">${img}${body}</div>`;
   return `<div class="flow-photo flow-full">${position==='above'?img+body:body+img}</div>`;
 }
+const blockTypes={text:'Tekst',photo:'Zdjęcie z podpisem',quote:'Cytat',anecdote:'Anegdota'};
+function blockField(k){return /^box[a-f0-9]{16}(Meta|Title|Body|Credit)$/.test(k)}
+function blockImage(k){return /^box[a-f0-9]{16}Image$/.test(k)}
+function pageSequence(notes){
+  const order=(notes.pageOrder||'').split('-');
+  return [chapterPages[0],...chapterPages.slice(1).sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id))];
+}
+function blockList(notes){
+  const order=pageSequence(notes).map(p=>p.id);
+  const items=[];
+  for(const [key,value] of Object.entries(notes)){
+    if(!blockField(key)||!key.endsWith('Meta')||!value)continue;
+    const [type,page,side,rank,hidden]=value.split('|');
+    if(!Object.hasOwn(blockTypes,type)||!order.includes(page)||!['before','after'].includes(side)||!Number.isFinite(+rank))continue;
+    items.push({id:key.slice(0,-4),type,page,side,rank:+rank,hidden:hidden==='1'});
+  }
+  return items.sort((a,b)=>order.indexOf(a.page)-order.indexOf(b.page)||b.side.localeCompare(a.side)||a.rank-b.rank||a.id.localeCompare(b.id));
+}
+function blockRecord(b){return [b.type,b.page,b.side,b.rank,+b.hidden].join('|')}
+function blockOptions(items,selected){
+  return Object.entries(items).map(([v,t])=>`<option value="${v}" ${v===selected?'selected':''}>${e(t)}</option>`).join('');
+}
+function blockEditor(s,contents=false){
+  const notes=planning[s.id]||{}, all=blockList(notes), list=all.filter(b=>!b.hidden);
+  const pages=Object.fromEntries(pageSequence(notes).map(p=>[p.id,p.title]));
+  function card(b){
+    const {id,type,page,side}=b, img=notes[id+'Image'];
+    const siblings=list.filter(x=>x.page===page&&x.side===side);
+    const i=siblings.indexOf(b);
+    const photo=type==='photo'||type==='anecdote';
+    return `<article class="extra-card" data-box="${id}" tabindex="-1">
+      <header><strong>${blockTypes[type]}</strong>
+        <button class="secondary" data-box-action="up" ${i===0?'disabled':''}>Wyżej</button>
+        <button class="secondary" data-box-action="down" ${i===siblings.length-1?'disabled':''}>Niżej</button>
+        <button class="secondary" data-box-action="hide">Odłóż</button>
+      </header>
+      <div class="extra-row">
+        <label>Strona<select data-box-option="page">${blockOptions(pages,page)}</select></label>
+        <label>Położenie<select data-box-option="side">${blockOptions({before:'Przed główną treścią',after:'Po głównej treści'},side)}</select></label>
+      </div>
+      ${['anecdote','text'].includes(type)?field(s.id,id+'Title','Nagłówek','Opcjonalnie','input'):''}
+      ${type!=='photo'?field(s.id,id+'Body',type==='quote'?'Treść cytatu':'Treść bloku','Wpisz tekst…'):''}
+      ${photo?`<fieldset class="chapter-photo-fields"><legend>Fotografia</legend>
+        <img class="extra-thumb" ${isChapterImage(img)?`src="${img}"`:'hidden'} alt="Wybrany kadr">
+        <input aria-label="Wybierz zdjęcie do bloku" type="file" accept="image/jpeg,image/png,image/webp" data-chapter-image="${id}Image" data-scope="${s.id}">
+        <p data-image-status role="status">${img?'Zdjęcie w podglądzie':'Wybierz JPG, PNG lub WebP.'}</p>
+        <button class="secondary" data-remove-chapter-image ${img?'':'hidden'}>Usuń zdjęcie</button></fieldset>`:''}
+      ${type!=='text'?field(s.id,id+'Credit',type==='quote'?'Autor cytatu':'Podpis','Imię, nazwisko lub opis','input'):''}
+    </article>`;
+  }
+  const html=`
+    <div class="extra-row"><label>Nowy blok<select data-new-type>${blockOptions(blockTypes,'text')}</select></label>
+    <label>Na stronie<select data-new-page>${blockOptions(pages,'story')}</select></label>
+    <button data-box-action="add">Dodaj blok</button></div>
+    ${list.length?`<p>Wyżej i niżej przesuwają blok w obrębie wybranego miejsca. Odłożone bloki znikają z wydruku i można je przywrócić.</p>`:''}
+    ${list.map(card).join('')}
+    ${all.filter(b=>b.hidden).map(b=>`<div class="shelved" data-box="${b.id}"><span>${blockTypes[b.type]} · ${e((notes[b.id+'Title']||notes[b.id+'Body']||notes[b.id+'Credit']||pages[b.page]).slice(0,55))}</span><button class="secondary" data-box-action="restore">Przywróć</button></div>`).join('')}
+    ${list.length?`<a href="#${s.id}:podglad" class="button secondary">Sprawdź podgląd</a>`:''}
+  `;
+  return contents?html:`<section class="extras" data-extras="${s.id}">${html}</section>`;
+}
+function blockChange(target,action){
+  const root=target.closest('[data-extras]'),s=D.seasons.find(x=>x.id===root.dataset.extras);
+  const notes=planning[s.id]??={}, list=blockList(notes);
+  const type=root.querySelector('[data-new-type]').value,page=root.querySelector('[data-new-page]').value;
+  let b=list.find(x=>x.id===target.closest('[data-box]')?.dataset.box);
+  const last=()=>Math.max(0,...list.map(x=>x.rank))+1024;
+  if(action==='add'){
+    const id='box'+crypto.randomUUID().replaceAll('-','').slice(0,16);
+    b={id,type,page,side:'after',rank:last(),hidden:false};
+  }else if(!b)return;
+  else if(action==='page'||action==='side'){b[action]=target.value;b.rank=last()}
+  else if(action==='hide'||action==='restore')b.hidden=action==='hide';
+  else{
+    const group=list.filter(x=>!x.hidden&&x.page===b.page&&x.side===b.side);
+    const i=group.indexOf(b), dir=action==='up'?-1:1, next=group[i+dir];
+    if(!next)return;
+    const beyond=group[i+2*dir];
+    b.rank=beyond?(next.rank+beyond.rank)/2:next.rank+dir*1024;
+    if(beyond&&(b.rank===next.rank||b.rank===beyond.rank)){
+      group.splice(i,1);group.splice(i+dir,0,b);
+      group.forEach((v,j)=>{v.rank=(j+1)*1024;notes[v.id+'Meta']=blockRecord(v)});
+    }
+  }
+  notes[b.id+'Meta']=blockRecord(b);
+  save();
+  root.innerHTML=blockEditor(s,true);
+  root.querySelector('[data-new-type]').value=type;root.querySelector('[data-new-page]').value=page;
+  const card=root.querySelector('[data-box="'+b.id+'"]');
+  (action==='add'?card.querySelector('input,textarea'):card)?.focus({preventScroll:true});
+  card?.scrollIntoView({block:'nearest'});
+}
+main.addEventListener('click',ev=>{
+  const button=ev.target.closest('[data-box-action]');
+  if(button)blockChange(button,button.dataset.boxAction);
+});
+main.addEventListener('change',ev=>{
+  if(ev.target.dataset.boxOption)blockChange(ev.target,ev.target.dataset.boxOption);
+});
+function proofExtra(notes,b){
+  const id=b.id, body=notes[id+'Body'],title=notes[id+'Title'],credit=notes[id+'Credit'],img=notes[id+'Image'];
+  if(![body,title,credit,img].some(v=>v?.trim()))return '';
+  const caption=credit?`<p class="proof-byline">${e(credit)}</p>`:'';
+  const heading=title?`<h3>${e(title)}</h3>`:'';
+  const picture=isChapterImage(img)?`<figure class="proof-photo"><img class="proof-photo-image" src="${img}" alt="${e(credit||'Zdjęcie')}"></figure>`:'';
+  const copy=body?proofText(body,''):'';
+  if(b.type==='quote')return `<aside class="extra-quote"><blockquote>${copy}</blockquote>${caption}</aside>`;
+  return `<section class="${b.type==='anecdote'?'proof-anecdote':'extra-copy'}">${heading}${picture}${copy}${caption}</section>`;
+}
+
 function seasonContent(s) {
   const photoFields = chapterPhotos.map(({key,label}, index)=>{
     const number=index+1;
@@ -316,6 +427,7 @@ function seasonContent(s) {
       <a class="button secondary" href="#${s.id}:podglad">Zobacz podgląd →</a>
     </div>
     ${layoutControls(s)}
+    ${blockEditor(s)}
     <div class="fields-grid">
       ${field(s.id,'draft','Szkic tekstu do albumu','Tekst pojawi się na stronie kroniki sezonu.')}
       ${field(s.id,'layoutTitle','Podtytuł sezonu (opcjonalnie)','Krótki dopisek do nagłówka edycji.','input')}
@@ -401,8 +513,9 @@ function proofChapter(s) {
     memory=`<section class="${anecdote?'proof-anecdote':'proof-memory'}"><h3>${e(anecdote||'Wspomnienie')}</h3>${arrangedPhoto(s,3,memoryText+byline,notes.memoryPosition)}</section>`;
   }
   const content = {opening, story:arrangedPhoto(s,2,story,notes.storyPosition), results, memory};
-  const order=(notes.pageOrder||'').split('-');
-  const pages = [chapterPages[0],...chapterPages.slice(1).sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id))].map(page => proofSheet(s,page.title,content[page.id])).join('');
+  const blocks=blockList(notes).filter(b=>!b.hidden);
+  const extra=(page,side)=>blocks.filter(b=>b.page===page&&b.side===side).map(b=>proofExtra(notes,b)).join('');
+  const pages=pageSequence(notes).map(page=>proofSheet(s,page.title,extra(page.id,'before')+content[page.id]+extra(page.id,'after'))).join('');
   return `<article class="proof-chapter" aria-label="Podgląd rozdziału ${e(s.label)}">${pages}</article>`;
 }
 function proofControls(s) {
@@ -642,6 +755,8 @@ function setChapterImage(input,image) {
     return;
   }
   status.textContent=image?'Zdjęcie dodane do podglądu.':'Usunięto zdjęcie z podglądu.';
+  const thumb=group.querySelector('.extra-thumb');
+  if(thumb){thumb.hidden=!image;if(image)thumb.src=image;else thumb.removeAttribute('src')}
   group.querySelector('[data-remove-chapter-image]').hidden=!image;
 }
 document.querySelector('#season-search').addEventListener('input',renderSeasonLinks);
@@ -690,7 +805,7 @@ main.addEventListener('keydown',ev=>{
 });
 main.addEventListener('input',ev=>{
   const t=ev.target;if(!t.dataset.field)return;
-  const {scope,field:key}=t.dataset;if(!allowedFields.includes(key))return;
+  const {scope,field:key}=t.dataset;if(!allowedFields.includes(key)&&!blockField(key))return;
   if(!planning[scope])planning[scope]={};planning[scope][key]=t.value;save();
   if (key === 'interviewees') {
     const season = D.seasons.find(s => s.id === scope);
