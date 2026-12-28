@@ -104,23 +104,59 @@ function timeline(n,notes,edit=false){
 function contents(){
  return `<section class="book-index"><h3>Spis treści</h3><div>${[['Wprowadzenie',1],['Pierwsza dekada',12],...D.seasons.map(s=>[s.fullLabel||s.label,startPage(s)]),['Jubileusz',71],['Winter Cup w liczbach',72],['Tabela medalowa',74],['Legendy Winter Cupu',76],['Wspomnienia',84],['Podziękowania',96]].map(([label,n])=>`<a href="#page-${n}" onclick="event.preventDefault();document.getElementById('page-${n}').scrollIntoView()"><span>${e(label)}</span><b>${n}</b></a>`).join('')}</div></section>`
 }
+const skResults=/* RACE_DATA */{};
+const skLogo='<img class="sk-logo" alt="Stalkant FM" src="data:image/jpeg;base64,STALKANT_LOGO">';
+const skLine=`<svg class="sk-line" viewBox="0 0 300 260" aria-hidden="true"><g fill="none" stroke="#7cd8dd" stroke-width="2">${Array.from({length:11},(_,i)=>`<path transform="translate(${i*3} ${i*2})" d="M288 -12C247 40 32 12 74 77S326 120 213 172S-10 188 38 273"/>`).join('')}</g><g stroke="#ffbf00" fill="#ffbf00" stroke-width="3"><path d="M69 68l8 -44m-2 7 28 4 -2 14 -28 -4zM219 155l8 -44m-2 7 28 4 -2 14 -28 -4zM35 236l8 -44m-2 7 28 4 -2 14 -28 -4z"/></g></svg>`;
+function skHead(kicker,title){return `<div class="sk-hero">${skLine}<div class="sk-kicker">${kicker}</div><h2>${title}</h2></div>`}
+function skScore(){return `<div class="sk-match"><div>Maciej Żabski<strong>14</strong></div><i>VS</i><div>Antoni Zalewski<strong>48</strong></div></div><div class="sk-scoreline">Gigant 7–25　 /　 Slalom 7–23</div>`}
+function skTop(size,interactive){
+ return skResults.top.slice(0,size).map(([name,n,events,seasons,podium,years,races],i)=>{
+ const row=`<span class="sk-num">${String(i+1).padStart(2,'0')}</span><span class="sk-name">${name}<span class="sk-bar"><i style="width:${n/104*100}%"></i></span></span><b>${n}</b><span>${events}</span><span>${podium}</span>`;
+ return interactive?`<details name="sk-ranking"><summary class="sk-row">${row}</summary><div class="sk-drill"><b>${seasons} sezonów · starty w kolejnych zimach</b><div class="sk-years">${years.map(([year,k])=>`<span>${year}/${+year+1}<b>${k}</b></span>`).join('')}</div><div class="sk-list" tabindex="0">${races.map(([year,l,u])=>`<a href="${e(u)}" target="_blank" rel="noopener"><b>${year}/${+year+1}</b><span>${e(l)}</span><em>PDF ↗</em></a>`).join('')}</div></div></details>`:`<div class="sk-row">${row}</div>`;
+ }).join('')
+}
+function skRank(size,interactive=false){return `<div class="sk-rank"><div class="sk-row sk-label"><span>#</span><span>Zawodnik</span><span>Starty</span><span>Imprezy</span><span>Podia</span></div>${skTop(size,interactive)}</div>`}
+function skRival(){return `<p>Po 220 protokołach znaleźliśmy wreszcie klasyfikację, w której Maciek pokonał Kalę. Wystarczyło policzyć starty. W medalach jest 89 do zera. Przez grzeczność nie podamy dla kogo.</p>`}
+function recordsPage(){
+ const source=(url,txt)=>`<a href="https://wintercup.pl/wp-content/uploads/${url}.pdf" target="_blank" rel="noopener">${txt} ↗</a>`;
+ return `<article class="sk sk-web"><div class="sk-sign">${skLogo} AZS Winter Cup × Stalkant FM <span>Album 25-lecia</span></div>
+ ${skHead('18 zim　 /　 2008/09 – 2025/26','Zawsze<br><em>na starcie</em>')}
+ <div class="sk-versus"><div><strong>104</strong>Maciej Żabski</div><i>VS</i><div><strong>99</strong>Karolina Klimek</div></div>
+ ${skRival()}
+ <h3>Najwięcej startów w 18 sezonach</h3>
+ <p>W 110 imprezach liczymy po jednym starcie za slalom i gigant. Rozwiń nazwisko, żeby zobaczyć sezony i wiersze z protokołów.</p>
+ ${skRank(10,true)}
+ <div class="sk-note">Pierwsze sześć sezonów nie ma pełnego zestawu protokołów. Ranking obejmuje 18 zim od 2008/09. Za start liczymy również DNF i DSQ, pomijamy DNS w pierwszym przejeździe, starty poza konkursem i imprezy specjalne.</div>
+ <h3>Derby redakcji</h3>${skScore()}<p>Spotkali się na starcie 67 razy. W 62 konkurencjach obaj dostali miejsce. Pozostałe pięć zostawiamy do rozstrzygnięcia przy mikrofonie.</p>
+ <details class="sk-duels"><summary>Wszystkie pojedynki · 67</summary><div class="sk-list" tabindex="0"><div><span>Data i trasa</span><b>Maciek</b><b>Antek</b><span></span></div>${skResults.duels.map(([label,a,b,u])=>`<a href="${e(u)}" target="_blank" rel="noopener"><span>${e(label)}</span><b class="${a&&b&&a<b?'sk-win':''}">${a||'–'}</b><b class="${a&&b&&b<a?'sk-win':''}">${b||'–'}</b><em>PDF ↗</em></a>`).join('')}</div></details>
+ <div class="sk-sub">2008/09 – 2025/26</div><h3>Tuż za podium</h3>
+ <p>Katarzyna Ostrowska była czwarta <b>15 razy</b>, Urszula Horeczy 14. Po 10 czwartych miejsc uzbierali Aleksandra Malinowska, Antoni Szczepanik i Paweł Jaksina.</p>
+ <div class="sk-sub">14 sezonów opisanych w albumie　 /　 2012/13 – 2025/26</div><h3>Statystyki, o które nikt nie prosił</h3>
+ <div class="sk-cards">
+ <section><strong>+5:33,56</strong><h4>Jeszcze jeden przejazd</h4>Po pierwszym przejeździe giganta Nelli Levoniuk traciła 3:31,02. Po dwóch przejazdach miała czas 6:49,20. Tego samego dnia ukończyła też slalom. ${source('2014/11/1213_12_21_harenda_wyniki_k','Wyniki')}</section>
+ <section><strong>–72,25 s</strong><h4>Drugi raz już znał trasę</h4>Łukasz Martosz zaczął slalom od czasu 1:58,56. Za drugim razem wystarczyło 46,31 s. Zajął 25. miejsce. ${source('2016/02/2016_02_05_Zakopane_wyniki_m','Harenda 2016')}</section>
+ <section><strong>0,01 s</strong><h4>Tyle do brązu</h4>O jedną setną z podium minęli się ${source('2014/11/20131220_harenda_wyniki_m','Szymon Mitan')}, ${source('2015/01/2015_01_16_kluszkowce_wyniki_k','Karolina Klimek')} i ${source('2026/01/260123_wintercup_wyniki_m','Maciej Schiele')}.</section>
+ <section><strong>–88,98 s</strong><h4>Rozgrzewka się skończyła</h4>Największa poprawa między przejazdami też należy do Nelli. Z 4:09,09 zeszła na 2:40,11. Prawie półtorej minuty w jednym przejeździe. ${source('2014/11/1213_12_21_harenda_wyniki_k','Harenda 2012')}</section>
+ <section><strong>30 → 28</strong><h4>Awans mimo wszystko</h4>Bartłomiej Derda wszedł do drugiego przejazdu ze stratą 26,60 s. Drugi slalom pojechał o 40,91 s wolniej. Awansował o dwa miejsca. ${source('2014/11/1213_02_08_harenda_wyniki_m','Harenda 2013')}</section>
+ <section><strong>4 × 30.</strong><h4>Maciek na styk</h4>Cztery razy trzydziesty czas giganta i cztery awanse w drugim przejeździe. Na mecie kolejno 27., 24., 29. i 25. miejsce. Szymon Szczerbik miał 30. czas pięć razy.</section>
+ </div><p class="sk-note">W ostatnim zestawieniu liczymy 30. czas, gdy pierwszy przejazd ukończyło ponad 30 osób i zawodnik ruszył do drugiego. Wyniki to obliczenia redakcji na podstawie <a href="https://wintercup.pl/wyniki/">archiwum AZS</a>. Połączyliśmy zapisy Kepa i Kępa oraz Antek i Antoni Zalewski.</p><a class="sk-more" href="#jubileusz">Zobacz rozkładówkę i tabelę medalową →</a></article>`
+}
 function byNumbers(){
  const venues=[['Harenda',26],['Mosorny Groń',16],['Czorsztyn-Ski',14],['Palenica',11],['Grapa Ski',5],['Jaworzyna Krynicka',4],['RyterSki',2]];
- const page=(no,h,body)=>`<section class="proof-sheet numbers" data-folio="${no}" id="page-${no}"><header class="proof-running-head"><span>Winter Cup w liczbach · 2012/13–2025/26</span><span>Str. ${no}</span></header><h2>${h}</h2>${body}</section>`;
- const grid=rows=>`<div class="number-grid">${rows.map(([num,label])=>`<div><b>${num}</b>${label}</div>`).join('')}</div>`;
- return page(72,'Winter Cup w liczbach',grid([['84','imprezy w 14 sezonach'],['13','stacji narciarskich'],['334','rozegrane konkurencje'],['1 004','miejsca na podium']])+
- `<h3>Gdzie się ścigaliśmy?</h3>${venues.map(([name,count])=>`<div class="venue"><span>${name}</span><i style="width:${100*count/26}%"></i><b>${count}</b></div>`).join('')}
+ const page=(no,h,years,body)=>`<section class="proof-sheet sk sk-page" data-folio="${no}" id="page-${no}"><div class="sk-sign">${skLogo} AZS Winter Cup × Stalkant FM <span>${no}</span></div>${skHead(years,h)}${body}</section>`;
+ return page(72,'Winter Cup <em>w liczbach</em>','14 sezonów　 /　 2012/13 – 2025/26',
+ `<div class="sk-facts">${[['84','imprezy'],['13','stacji'],['334','konkurencje'],['1 004','miejsca na podium'],['13 806','startów'],['20 998','prób przejazdu']].map(([n,label])=>`<div><strong>${n}</strong>${label}</div>`).join('')}</div>
+ <h3>Gdzie się ścigaliśmy?</h3>${venues.map(([name,count])=>`<div class="sk-venue"><span>${name}</span><i style="width:${100*count/26}%"></i><b>${count}</b></div>`).join('')}
  <p>Po jednym razie gościły nas Myślenice, Jurgów, Czarna Góra Resort, Szczyrk, Kasprowy Wierch i Złoty Groń.</p>
- <small>Liczymy eliminacje i finały. Kobiety i mężczyźni startowali osobno w slalomie i gigancie. Spośród 336 konkurencji odwołano oba giganty w Czarnej Górze w 2023 roku. Remisy dały dwa dodatkowe miejsca na podium.</small>`)+
- page(73,'Od startu do mety',grid([['13 806','startów w konkurencjach'],['20 998','prób przejazdu'],['≈ 1 116','zawodniczek i zawodników'],['≈ 82','uczelnie po ujednoliceniu nazw']])+
- `<p>Na mecie zapisano <b>18 961 czasów</b>. Do tego 1 501 nieukończonych przejazdów i 536 dyskwalifikacji.</p>
- <h3>Rekordy czternastu zim</h3>
- <div class="chrono"><b>Wygrane</b><span>Maja Chyla · 24<br>Jakub Ilewicz · 30</span></div>
- <div class="chrono"><b>Podia</b><span>Karolina Klimek · 48<br>Antoni Szczepanik · 41</span></div>
- <div class="chrono"><b>Starty</b><span>Katarzyna Ostrowska · 74<br>Maciej Żabski · 98</span></div>
- <p>Maciek przyjechał na 49 imprez. Za każdym razem wystartował i w gigancie, i w slalomie.</p>
- <small>Źródło · 168 protokołów AZS. Start to udział w jednej konkurencji, nawet przy dwóch przejazdach. Pomijamy DNS i starty poza klasyfikacją. Liczby osób i uczelni są szacunkowe ze względu na różnice w zapisach. Dane nie obejmują pierwszej dekady.</small>`);
+ <h3>Na mecie</h3><p>Około 1 116 osób z 82 uczelni. W protokołach zapisano <b>18 961 czasów</b>, 1 501 nieukończonych przejazdów i 536 dyskwalifikacji.</p>
+ <p><b>Wygrane</b>　Maja Chyla 24 · Jakub Ilewicz 30<br><b>Podia</b>　Karolina Klimek 48 · Antoni Szczepanik 41<br><b>Starty</b>　Katarzyna Ostrowska 74 · Maciej Żabski 98</p>
+ <p><b>O jedną setną.</b> Tyle do brązu zabrakło Szymonowi Mitanowi na Harendzie, Karolinie Klimek w Kluszkowcach i Maciejowi Schielemu w Myślenicach.</p><div class="sk-note">168 protokołów eliminacji i finałów SL i GS. Liczby osób i uczelni są szacunkowe. Remisy dały dwa dodatkowe miejsca na podium.</div>`)+
+ page(73,'Zawsze <em>na starcie</em>','18 sezonów　 /　 2008/09 – 2025/26',
+ `${skRank(7)}${skRival()}<h3>Derby redakcji</h3>${skScore()}
+ <p>Z 67 wspólnych startów w 62 obaj autorzy dostali miejsce. Pięć kolejnych pojedynków czeka na werdykt studia Stalkant FM.</p>
+ <div class="sk-note">220 protokołów ze 110 imprez. Osobno liczymy starty w gigancie i slalomie, w tym DNF i DSQ. Z pierwszych sześciu sezonów brakuje pełnych protokołów.</div>`);
 }
+
 function features(n,notes,edit=false){
  const profile=n>=72&&n<=79;
  const labels=profile?['Sezony i uczelnia','Najważniejsze osiągnięcie','Medale i zwycięstwa sezonów','Własnymi słowami']:['Pierwszy głos · imię, nazwisko i wypowiedź','Drugi głos · imię, nazwisko i wypowiedź'];
@@ -363,6 +399,7 @@ function overview() {
   const ns=totals();
   return `<div class="hero"><div><span class="eyebrow">ALBUM 25-LECIA / TOM II</span><h1>Kolejne zimy.<br><em>Nasze historie.</em></h1><p class="intro">Od wyników na mecie do tego, co pamiętamy do dziś. Warsztat albumu AZS Winter Cup: 14 sezonów, ludzie i wspólne wspomnienia.</p><a class="button" href="#${D.seasons[0].id}">Zacznij od sezonu 2012/13 →</a></div><div class="hero-art" aria-label="25 lat AZS Winter Cup"><span class="art-caption">ATMOSFERA<br>ZABAWA<br>SPORT</span><span class="big">25<span class="red">.</span></span><span class="pole"></span></div></div>
   ${stats(ns.map((n,i)=>[n,['kart sezonów','tabele generalne','streszczenia NTN','adresy galerii'][i]]))}
+  <a class="sk-more" href="#rekordy">AZS Winter Cup × Stalkant FM · Rekordy i derby →</a>
   ${bookPlan()}
   ${sectionTitle('Sezon po sezonie','Wyniki · relacje · zdjęcia · notatki')}
   <div class="season-grid">${D.seasons.map(s=>`<a class="season-card" href="#${s.id}"><div class="card-top"><span>SEZON ${e(s.roman)} · str. ${spanPages(s)}</span><span>↗</span></div><h3>${e(s.label)}</h3><p>${e(s.workingAngle || 'Wyniki, relacje i zdjęcia do odtworzenia historii sezonu.')}</p><span class="pill ${planning[s.id]?.status==='Gotowe do składu'?'':'plan'}">${e(planning[s.id]?.status || 'Zbieramy materiały')}</span><div class="mini-counts"><span>${s.classifications.length}/6 tabel</span><span>${s.articles.filter(a=>a.summary).length} streszczeń</span><span>${s.galleries.length} galerii</span></div></a>`).join('')}</div>
@@ -824,8 +861,8 @@ function interviewPersonPage(person) {
   <nav class="previous-next"><a href="#rozmowy">← Wszyscy rozmówcy</a></nav>`;
 }
 function anniversaryPage(){
- return materialView('Podsumowanie statystyczne','Strona 71 otwiera część jubileuszową. Rozkładówka 72–73 obejmuje 14 sezonów od 2012/13. Na stronach 74–75 prezentujemy wszystkie medale SL i GS kobiet i mężczyzn.',milestone)+
- `<p><a href="#hall">Baza medalowa i źródła</a></p>${field('global','anniversary','Uwagi do rozkładówki medalowej')}${field('global','albumAnniversary','Szkic jubileuszowy · do wykorzystania we wstępie lub wspomnieniach')}<details class="panel"><summary>Jak liczymy?</summary><p>Jedna impreza to eliminacje lub finał. Stacje rozróżniamy nawet w obrębie jednej miejscowości. SL i GS liczymy osobno dla obu płci. Pomijamy imprezy specjalne i WOŚP. Przejazd oznacza czas, DNF lub DSQ w protokole. Powtórki bez osobnego wyniku są niewidoczne. Przy remisie liczymy wszystkie miejsca medalowe. Rekordy startów dotyczą nazwisk po ujednoliceniu pisowni i kolejności. Uczelnie grupujemy według nazw i skrótów, część wpisów wymaga potwierdzenia. Tabela medalowa obejmuje także pierwszą dekadę.</p><a href="https://wintercup.pl/wyniki/">Protokoły AZS ↗</a></details>${byNumbers()}${medalSpread()}`;
+ return materialView('Podsumowanie statystyczne','Strona 71 otwiera część jubileuszową. Strona 72 obejmuje 14 zim od 2012/13. Na stronie 73 porównujemy frekwencję od 2008/09. Na stronach 74–75 prezentujemy wszystkie medale SL i GS kobiet i mężczyzn.',milestone)+
+ `<a class="sk-more" href="#rekordy">Stalkant FM · Rekordy, derby i wszystkie pojedynki →</a><p><a href="#hall">Baza medalowa i źródła</a></p>${field('global','anniversary','Uwagi do rozkładówki medalowej')}${field('global','albumAnniversary','Szkic jubileuszowy · do wykorzystania we wstępie lub wspomnieniach')}<details class="panel"><summary>Jak liczymy?</summary><p>Jedna impreza to eliminacje lub finał. Stacje rozróżniamy nawet w obrębie jednej miejscowości. SL i GS liczymy osobno dla obu płci. Pomijamy imprezy specjalne i WOŚP. Przejazd oznacza czas, DNF lub DSQ w protokole. Powtórki bez osobnego wyniku są niewidoczne. Przy remisie liczymy wszystkie miejsca medalowe. Rekordy startów dotyczą nazwisk po ujednoliceniu pisowni i kolejności. Uczelnie grupujemy według nazw i skrótów, część wpisów wymaga potwierdzenia. Tabela medalowa obejmuje także pierwszą dekadę.</p><a href="https://wintercup.pl/wyniki/">Protokoły AZS ↗</a></details>${byNumbers()}${medalSpread()}`;
 }
 function medalTable(rows,breakdown=false) {
   const medals=v=>`${v?.gold || 0} / ${v?.silver || 0} / ${v?.bronze || 0}`;
@@ -865,10 +902,10 @@ function route() {
   const s=D.seasons.find(x=>x.id===id);
   let key='';try{key=decodeURIComponent(section || '');}catch{}
   const person=id==='osoba'?interviewPeople().find(p=>p.key===key):null;
-  const pages={start:overview,sezony:seasonIndex,okladka:()=>materialView('Okładka','Cztery strony poza numeracją środka. Wewnętrzna strona przedniej okładki i strona 1 tworzą jedną fotografię z logo po prawej.',covers),galeria:()=>galleryView()+materialView('Legendy Winter Cupu','Strony 76–83 · sześć proponowanych sylwetek i dwie otwarte strony. Własny tytuł zastępuje propozycję.',portraits),wspomnienia:memoryView,koniec:()=>materialView('Zakończenie','Strona 96 · ostatnia strona środka.',ending),wstep:introPage,rozmowy:interviewsPage,jubileusz:anniversaryPage,hall:hallPage,podglad:albumPreviewPage};
+  const pages={rekordy:recordsPage,start:overview,sezony:seasonIndex,okladka:()=>materialView('Okładka','Cztery strony poza numeracją środka. Wewnętrzna strona przedniej okładki i strona 1 tworzą jedną fotografię z logo po prawej.',covers),galeria:()=>galleryView()+materialView('Legendy Winter Cupu','Strony 76–83 · sześć proponowanych sylwetek i dwie otwarte strony. Własny tytuł zastępuje propozycję.',portraits),wspomnienia:memoryView,koniec:()=>materialView('Zakończenie','Strona 96 · ostatnia strona środka.',ending),wstep:introPage,rozmowy:interviewsPage,jubileusz:anniversaryPage,hall:hallPage,podglad:albumPreviewPage};
   main.innerHTML=id==='osoba'?interviewPersonPage(person):s?seasonPage(s,seasonTab(section)):(pages[id] || overview)();
   main.querySelectorAll('.proof-document [data-folio]').forEach(el=>el.id='page-'+el.dataset.folio);
-  document.title=`${id==='osoba'?(person?.name || 'Karta wywiadu'):s?s.label:({okladka:'Okładka',galeria:'Legendy Winter Cupu',wspomnienia:'Wspomnienia',koniec:'Podziękowania',sezony:'Historia sezonów',wstep:'Wstęp',rozmowy:'Do przepytania',jubileusz:'Jubileusz',hall:'Hall of Fame',podglad:'Podgląd albumu'}[id] || 'Warsztat albumu')} · AZS Winter Cup 25`;
+  document.title=`${id==='osoba'?(person?.name || 'Karta wywiadu'):s?s.label:({rekordy:'Rekordy i derby',okladka:'Okładka',galeria:'Legendy Winter Cupu',wspomnienia:'Wspomnienia',koniec:'Podziękowania',sezony:'Historia sezonów',wstep:'Wstęp',rozmowy:'Do przepytania',jubileusz:'Jubileusz',hall:'Hall of Fame',podglad:'Podgląd albumu'}[id] || 'Warsztat albumu')} · AZS Winter Cup 25`;
   document.body.classList.toggle('proof-mode',id==='podglad' || Boolean(s && seasonTab(section)==='podglad'));
   renderNav(id, s);
   window.scrollTo({top:0});

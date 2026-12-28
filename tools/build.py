@@ -88,6 +88,10 @@ posters=json.loads((poster_dir/'sources.json').read_text())
 for item in posters:
     item['src']='data:image/jpeg;base64,'+base64.b64encode((poster_dir/f"{item['year']}.jpg").read_bytes()).decode()
 html = html.replace('/* POSTER_DATA */[]',json.dumps(posters))
+brand=ROOT/'site/brand'
+html = html.replace('BARLOW_FONT',base64.b64encode((brand/'BarlowCondensed-BlackItalic.ttf').read_bytes()).decode())
+html = html.replace('STALKANT_LOGO',base64.b64encode((brand/'stalkant.jpg').read_bytes()).decode())
+html = html.replace('/* RACE_DATA */{}',(ROOT/'site/records.json').read_text().replace('<',r'\u003c'))
 (ROOT/'index.html').write_text(html)
 (ROOT/'.nojekyll').touch()
 print(f'index.html: {len(html.encode()):,} bajtów, {len(seasons)} kart sezonów')

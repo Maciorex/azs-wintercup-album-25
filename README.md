@@ -88,3 +88,7 @@ Priorytet archiwalny: indeks prywatnych zdjęć Michała/AZS, brakujące galerie
 Na stronie 2 pod stopką jest spis treści. Strony 12–13 obejmują pierwsze dziesięć sezonów z tomu X-lecia. Jedenasty sezon otwiera już serię rozdziałów od 2012/13. Wewnętrzna strona tylnej okładki i strona 96 są przeznaczone na wspólne zdjęcie.
 
 Rozkładówka 72–73 opisuje wyłącznie sezony 2012/13–2025/26. Zestawienie medalowe 74–75 obejmuje także pierwszą dekadę. Dane do weryfikacji są w research/statystyki. Zestawienie jest migawką redakcyjną. Zmiany w archiwum należy sprawdzić przed drukiem. Warianty nazwisk, uczelni i liczby uczestników nie mają statusu oficjalnych danych AZS.
+
+## Rekordy i derby
+
+Widok [Rekordy i derby](https://maciorex.github.io/azs-wintercup-album-25/#rekordy) pokazuje 10 osób z największą liczbą startów w dostępnych protokołach z sezonów 2008/09–2025/26 oraz 67 wspólnych konkurencji autorów. W site/records.json pole top zawiera nazwisko, starty, imprezy, sezony, podia, liczbę startów w sezonach i wiersze z odnośnikami do PDF. Pole duels przechowuje opis konkurencji, miejsca Macieja i Antoniego oraz URL protokołu. Brak miejsca wyklucza pojedynek z bilansu. Statystyki strony 72 dotyczą 14 sezonów od 2012/13, a frekwencja i pojedynki na stronie 73 obejmują 18 sezonów. Pliki graficzne i licencja kroju Barlow Condensed są w site/brand.
