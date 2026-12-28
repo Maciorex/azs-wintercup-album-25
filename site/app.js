@@ -33,7 +33,23 @@ const openingTexts = {
     {key:'albumIntroZabski', author:'Maciej Żabski'}
   ]
 };
-const publicationFields = ['albumMemoryTitle','albumQuote','albumQuoteAuthor','albumCaption1','albumCaption2','albumCaption3','albumIntro','albumAnniversary',openingTexts.azs.key,...openingTexts.authors.map(({key})=>key)];
+const frontPages=[
+ ['Zdjęcie otwierające i logo','albumCoverIdeas','Wybór kadru, plik logo i wskazówki do składu.',['Zdjęcie otwierające','Logo AZS Winter Cup']],
+ ['Stopka redakcyjna','albumCredits','Autorzy, redakcja, wydawca i informacje o publikacji.'],
+ ['Plakaty poprzednich edycji AZS Winter Cup','albumPosters','Lista edycji, pliki i kolejność plakatów na planszy.',['Plansza z plakatami']],
+ ['Zdjęcie z zawodów','albumPhotoFour','Nazwa pliku, link lub opis kadru.',['Fotografia z zawodów']],
+ ['Dariusz Piekut','albumIntroPiekut','Edytorial prezesa AZS Warszawa.'],
+ ['Zdjęcie z zawodów','albumPhotoSix','Nazwa pliku, link lub opis kadru.',['Fotografia z zawodów']],
+ ['Antoni Zalewski i Maciej Żabski','albumIntro','Czym jest dla nas Winter Cup? Do czego zapraszamy czytelnika?'],
+ ['Rafał „Baron” Jachimiak','albumBaron','Tekst Rafała do albumu.'],
+ ['Michał Szypliński','albumSzyplinski','O fotografii i 25 latach z AZS Winter Cup.'],
+ ['Andrzej Burzyński','albumBurzynski','Tekst Andrzeja do albumu.'],
+ ['Robert Krebok','albumKrebok','Tekst Roberta do albumu.'],
+ ['Adam Olesiński','albumOlesinski','Tekst Adama do albumu.']
+].map(([title,key,hint,pics=[]],i)=>({title,key,hint,n:i+1,pics:pics.map((label,j)=>({label,id:'frontImage'+(i+1)+(j?'Logo':'')}))}));
+const frontImages=frontPages.flatMap(p=>p.pics.map(pic=>pic.id));
+const frontFields=frontPages.flatMap(p=>[p.key,'frontNote'+p.n,...(p.pics.length?['frontCaption'+p.n]:[])]);
+const publicationFields = [...frontFields,'albumMemoryTitle','albumQuote','albumQuoteAuthor','albumCaption1','albumCaption2','albumCaption3','albumIntro','albumAnniversary',openingTexts.azs.key,...openingTexts.authors.map(({key})=>key)];
 const allowedFields = ['pageOrder','heroPosition','storyPosition','memoryPosition','angle','writer','status','interviewees','questions','memories','draft','photos','todo','intro','albumCoverIdeas','hallRules','hallNotes','teamNotes','anniversary','layoutTitle',...chapterPhotos.map(({key})=>key),...earlierPageNotes.map(({key})=>key),...interviewFields,...publicationFields];
 const chapterPages = [
   {id:'opening', title:'Otwarcie sezonu'},
@@ -108,6 +124,7 @@ function cleanPlanning(input) {
     out[scope] = {};
     for (const [key, value] of Object.entries(fields)) {
       if ((personScope?interviewFields:allowedFields).includes(key) && typeof value === 'string' && value.length <= 100000) out[scope][key] = value;
+      if (scope==='global' && frontImages.includes(key) && (value===''||isChapterImage(value))) out[scope][key]=value;
       if (!personScope && scope !== 'global' && blockField(key) && typeof value === 'string' && value.length<=100000) out[scope][key]=value;
       if (!personScope && scope !== 'global' && (chapterImageKeys.includes(key)||blockImage(key)) && (value === '' || isChapterImage(value))) out[scope][key] = value;
     }
@@ -555,26 +572,16 @@ function seasonProof(s) {
   return `<section class="proof-workspace">${proofControls(s)}<div class="proof-document" data-output-name="azs-wintercup-rozdzial-${e(s.label.replace('/','-'))}.html" data-output-title="AZS Winter Cup — rozdział ${e(s.label)}">${proofChapter(s)}</div></section>`;
 }
 function openingProof(notes) {
-  function textBlock({key, author}) {
-    return `<section class="opening-text">
-      <h3>${e(author)}</h3>
-      ${proofText(notes[key],'Miejsce na krótki tekst.')}
+  return frontPages.map(({n,title,key,hint,pics})=>{
+    const legacy=n===7&&!notes[key]?.trim()?openingTexts.authors.filter(a=>notes[a.key]?.trim()):[];
+    const copy=legacy.length?legacy.map(a=>`<h3>${e(a.author)}</h3>${proofText(notes[a.key],'')}`).join(''):proofText(notes[key],hint);
+    const art=pics.map(({id,label})=>`<div class="front-art ${id.endsWith('Logo')?'front-logo':''}">${isChapterImage(notes[id])?`<img src="${e(notes[id])}" alt="${e(label)}">`:e(label)}</div>`).join('');
+    return `<section class="proof-sheet opening-sheet" data-opening="${n}">
+      <header class="proof-running-head"><span>AZS WINTER CUP / 25 LAT</span><span>${String(n).padStart(2,'0')}</span></header>
+      ${!pics.length||n===3?`<h2>${e(title)}</h2>`:''}
+      ${pics.length?art+(notes['frontCaption'+n]?.trim()?`<p class="proof-credit">${e(notes['frontCaption'+n])}</p>`:''):`<div class="opening-text">${copy}</div>`}
     </section>`;
-  }
-  return `
-    <section class="proof-sheet proof-cover">
-      <h2>AZS Winter Cup<br>25 lat</h2>
-      <div class="photo-slot opening-graphic">Miejsce na grafikę otwierającą</div>
-      <p>Sezony 2012/13–2025/26</p>
-    </section>
-    <section class="proof-sheet opening-sheet">
-      <h2>Słowo od AZS</h2>
-      ${textBlock(openingTexts.azs)}
-    </section>
-    <section class="proof-sheet opening-sheet">
-      <h2>Od autorów</h2>
-      <div class="opening-author-texts">${openingTexts.authors.map(textBlock).join('')}</div>
-    </section>`;
+  }).join('');
 }
 function albumPreviewPage() {
   const global=planning.global || {};
@@ -604,30 +611,25 @@ function downloadProof() {
   const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=proof.dataset.outputName;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
 }
 function introPage() {
-  const azs = openingTexts.azs;
-  const previousDraft = planning.global?.albumIntro;
-  return `<h1 class="route-title">Otwarcie albumu</h1>
-  <p class="muted">Wpisane wstępy pojawią się w podglądzie. Pola zapisują się w tej przeglądarce i trafiają do eksportu notatek.</p>
-  <a class="button secondary" href="#podglad">Zobacz podgląd albumu</a>
-  <ol class="opening-plan" aria-label="Kolejność otwarcia albumu">
-    <li class="panel">
-      <h2>Grafika otwierająca</h2>
-      <div class="photo-slot">Miejsce na grafikę</div>
-      ${field('global','albumCoverIdeas','Propozycje grafiki','Np. zdjęcie z trasy, kolaż z archiwum albo ilustracja. Wpisz nazwy plików lub linki.')}
-    </li>
-    <li class="panel">
-      <h2>Słowo od AZS</h2>
-      ${field('global',azs.key,azs.author,'Miejsce na krótki wstęp.')}
-    </li>
-    <li class="panel">
-      <h2>Od autorów</h2>
-      ${openingTexts.authors.map(({key,author})=>field('global',key,author,'Miejsce na krótki tekst.')).join('')}
-    </li>
-  </ol>
-  <div class="planning"><div class="fields-grid">
-    ${field('global','intro','Uwagi do otwarcia','Ustalenia redakcyjne i zadania.')}
-    ${previousDraft?`<p class="source-note field wide">Wcześniejszy wspólny szkic jest dostępny poniżej. Możecie przenieść wybrane fragmenty do odpowiednich pól wstępu.</p>${field('global','albumIntro','Wcześniejszy wspólny szkic')}`:''}
-  </div></div>
+  const notes=planning.global||{};
+  const legacy=openingTexts.authors.filter(a=>notes[a.key]?.trim());
+  return `<h1 class="route-title">Wprowadzenie do albumu</h1>
+  <p>Strony 1–12 · <a href="#podglad">Zobacz podgląd albumu →</a></p>
+  <p class="muted">Rozwiń stronę, żeby dodać materiał. Do podglądu trafiają teksty, grafiki i podpisy. Opisy kadrów i uwagi do składu zostają w redakcji. Zachowaj oryginały zdjęć do druku.</p>
+  ${frontPages.map(({n,title,key,hint,pics})=>`<details class="layout-options front-row" ${n===1?'open':''}>
+    <summary><span>Str. ${String(n).padStart(2,'0')}</span> ${e(title)}</summary>
+    <p>${e(hint)}</p>
+    ${pics.map(({id,label})=>`<fieldset class="chapter-photo-fields"><legend>${e(label)}</legend>
+    <img class="extra-thumb" alt="${e(label)}" ${isChapterImage(notes[id])?'src="'+e(notes[id])+'"':'hidden'}>
+    <label class="field">Wybierz plik<input type="file" accept="image/jpeg,image/png,image/webp" data-chapter-image="${id}" data-scope="global"></label>
+    <p data-image-status role="status">${notes[id]?'Dodano do podglądu.':'JPG, PNG lub WebP'}</p>
+    <button class="secondary" data-remove-chapter-image ${notes[id]?'':'hidden'}>Usuń grafikę</button></fieldset>`).join('')}
+    ${field('global',key,pics.length?'Materiały do składu':n===7?'Wspólny tekst autorów':title,hint)}
+    ${pics.length?field('global','frontCaption'+n,'Podpis i autorstwo','','input'):''}
+    ${n===7&&legacy.length?`<details><summary>Wcześniejsze teksty autorów</summary><p>Podgląd pokazuje te teksty, dopóki wspólne pole jest puste.</p>${legacy.map(a=>field('global',a.key,a.author)).join('')}</details>`:''}
+    ${field('global','frontNote'+n,'Uwagi do składu · str. '+n,'Kadrowanie, układ, ustalenia z autorem…')}
+  </details>`).join('')}
+  ${field('global','intro','Uwagi do całego wprowadzenia')}
   ${sectionTitle('Rytm rozdziału sezonowego','Wspólny układ')}
   <div class="panel"><ol>
     <li>Otwarcie z nazwą edycji, latami sezonu i dużym zdjęciem.</li>

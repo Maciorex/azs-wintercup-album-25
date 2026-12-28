@@ -250,3 +250,14 @@
   body.proof-mode .reader-letter .proof-photo figcaption{font-size:13pt}
   body.proof-mode .reader-letter .proof-byline{font-size:9pt}
 }
+
+.front-row{background:white;border:1px solid var(--line);margin:10px 0;padding:16px}
+.front-row summary{font-weight:600;cursor:pointer}
+.front-row summary span{color:var(--red);margin-right:14px;font-variant-numeric:tabular-nums}
+.front-row .field{margin-top:14px}
+.front-row .extra-thumb{max-width:100%;max-height:160px}
+.front-art{display:grid;place-items:center;min-height:320px;background:#eef0ec;color:#405356;border:1px dashed #9daaa6;text-align:center}
+.front-art img{width:100%;max-height:540px;object-fit:contain}
+.front-logo{min-height:68px;margin-top:12px}
+.front-logo img{max-height:80px;width:auto;max-width:100%}
+@media print{.front-art{min-height:130mm}.front-art img{max-height:148mm}.front-logo{min-height:18mm}.front-logo img{max-height:18mm}}
