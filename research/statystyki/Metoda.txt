@@ -1,0 +1,13 @@
+AZS Winter Cup · kontrola rozkładówki 72–73
+Sezony 2012/13–2025/26 · https://wintercup.pl/wyniki/
+
+Protokoły
+168 dokumentów z archiwum. Jeden wiersz to wyniki kobiet lub mężczyzn z jednej imprezy. 84 eliminacje i finały w 13 stacjach. Finał wielodniowy jest jedną imprezą. Pominięto zawody specjalne, równoległe, drużynowe i starty WOŚP. Kluszkowce i Czorsztyn-Ski to jedna stacja, podobnie Zawoja i Mosorny Groń. Grapa Ski w Czarnej Górze i Czarna Góra Resort koło Stronia Śląskiego to dwie stacje.
+
+Starty
+13 806 wierszy z rozpoczętym SL lub GS. Osobno liczymy obie płcie i obie konkurencje. 335 DNS na pierwszym przejeździe nie wchodzi do tej liczby. Każdy zapis czasu, DNF lub DSQ w kolumnie I lub II jest próbą. Drugi DNS nie dodaje próby. Suma czasów, puste pola i powtórki bez osobnego wyniku nie są kolejnym przejazdem. 18 961 czasów + 1501 DNF + 536 DSQ = 20 998 prób. To odtworzenie z protokołów, nie odczyt z fotoceli.
+W pliku Starty klucz nazwiska jest techniczny. Identyfikator zawiera sezon i datę. Wiersz końcowy zachowuje zapis z PDF po scaleniu rozbitych wierszy. Pominięto powtórzony na granicy stron wynik Jakuba Madeya 15.02.2013. Scalono rozbite wpisy Wojciecha Dulczewskiego i Jarosława Krzyżanowskiego. Identyczny pierwszy czas powtórzony w rubryce sumy przy brakującym drugim przejeździe liczymy raz. Pliki CSV mają separator średnik, kolumny czasowe najlepiej importować jako tekst.
+Rekordy okresu według wpisów po normalizacji to Maciej Żabski 98 startów w 49 imprezach oraz Katarzyna Ostrowska 74 w 37. Rekordy miejsc na podium i zwycięstw bazują na oddzielnym rejestrze medals-podium.json oraz medals-updated.json z repozytorium Maciorex/azs-wintercup-album-25. Medale dotyczą konkurencji, bez klasyfikacji sezonu. 84 × 4 − 2 odwołane giganty 27.01.2023 = 334 konkurencje. Remisy dają 1004 pozycje medalowe. W pierwszej dekadzie inna metodologia, w tym dwubój w sezonach 2004/05 i 2005/06. Nie rozszerzać liczb z 14 sezonów na 25 lat.
+
+Szacunki
+1116 kluczy według płci i imienia z nazwiskiem bez różnic wielkości liter i kolejności, z poprawkami według medals-aliases.json. Osoby o identycznych danych mogą się zlewać, literówki i zmiany nazwisk mogą zawyżać wynik. 82 grupy uczelni po roboczym ujednoliceniu skrótów i nazw historycznych. Plik Uczelnie pokazuje wszystkie przypisania. Braki oraz niejednoznaczne AWF i Uniwersytet bez miasta pominięto. UJ z CM UJ i PW z Płockiem liczono łącznie. Przed drukiem poprosić AZS o kontrolę nazw i identyfikatorów, w tym dawnych nazw uczelni.

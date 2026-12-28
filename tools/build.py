@@ -66,7 +66,7 @@ podium_summary = {
               | {'rows': [{k: row[k] for k in ['place', 'name'] if k in row} for row in race.get('rows', [])]}
               for race in podium.get('races', [])]
 }
-data = {'as_of': '2026-11-05', 'scope': '2012/13–2025/26 · 92 strony + okładka',
+data = {'as_of': '2026-11-05', 'scope': '2012/13–2025/26 · 96 stron + okładka',
         'seasons': seasons, 'medals': read('medals-baseline.json', {'tables': []}),
         'medalsUpdated': read('medals-updated.json', None), 'medalPodium': podium_summary}
 data['editorial'] = json.loads((ROOT/'site/seasons.json').read_text())
