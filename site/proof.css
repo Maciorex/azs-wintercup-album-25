@@ -442,3 +442,52 @@
  .sk-note{font-size:8pt;margin-top:3mm;padding-top:2mm}
  .sk-more{display:none}
 }
+/* SK2 */
+.sk.sk-page{min-height:0}
+.sk-wood,.sk-gate,.sk-clock,.sk-pair{display:grid;align-items:center;gap:4%;grid-template-columns:16% 1fr}
+.sk-wood,.sk-gate,.sk-clock{margin-top:1em;padding:1em 4%;background:#ffe5a0}
+.sk-wood{padding-top:0}
+.sk-wood svg{width:100%;align-self:start}
+.sk-wood h4,.sk-gate h4{margin:.45em 0 .18em;color:var(--vio)}
+.sk-clock,.sk-pair{grid-template-columns:1fr 1fr;align-items:start}
+.sk-clock{background:var(--night);color:white;margin-top:.5em}
+.sk-clock strong,.sk-clock b{display:block;color:var(--sun)}
+.sk-clock b{color:white;margin:.3em 0}
+.sk-clock div+div strong{color:var(--mint)}
+.sk-gate{background:var(--mint)}
+.sk-gate h4{margin-top:0}
+.sk-gate strong{font-size:10cqw;color:var(--vio)}
+.sk-pair .sk-venue{grid-template-columns:45% 1fr 9%;padding:1px 0}
+.sk-pair h3{font-size:4cqw}
+.sk-duels .sk-archive>div{display:grid;grid-template-columns:37% repeat(3,1fr);font-size:clamp(10px,1.8cqw,14px);border-bottom:1px solid #dedbe7;padding:8px;gap:1%}
+.sk-web .sk-cards{gap:12px}
+.sk-web .sk-cards section{padding:6%}
+@container(max-width:550px){.sk-pair,.sk-clock{grid-template-columns:1fr;gap:1em}.sk-clock strong,.sk-pair h3{font-size:28px}.sk-gate,.sk-wood{grid-template-columns:1fr}.sk-wood svg{width:66px}.sk-gate,.sk-wood{gap:0}.sk-gate strong{font-size:42px}}
+@media print{
+ body.proof-mode .sk-page{font-size:9pt}
+ .sk-pair,.sk-clock{grid-template-columns:1fr 1fr;gap:4%}
+ .sk-pair .sk-venue{font-size:8pt}
+ .sk-wood,.sk-gate,.sk-clock{font:9pt/1.26 system-ui;padding:3mm 4%;margin-top:3mm}
+ .sk-wood{padding-top:0}
+ body.proof-mode .sk h4{font:italic 900 16pt/1 Stalkant,sans-serif}
+ body.proof-mode .sk h3{font-size:16pt;margin:3mm 0 1.6mm}
+ .sk-clock strong{font-size:24pt}
+ .sk-gate strong{font-size:38pt}
+ .sk p{margin:2mm 0}
+ .sk-row{padding:1.25mm 0}
+ .sk-pair p{margin-bottom:0}
+}
+@media print{
+ .sk-wood{grid-template-columns:12% 1fr}
+ .sk-row{padding:1mm 0}
+ .sk-note{margin-top:2mm;padding-top:1mm}
+ .sk-match{padding:2mm 0}
+}
+@media screen and (max-width:550px){
+ .sk-web{max-width:calc(100vw - 48px);padding:12px}
+ .sk-sign{flex-wrap:wrap;gap:6px}
+ .sk .sk-versus{font-size:12px}
+ .sk .sk-archive{overflow:auto}
+ .sk .sk-archive>div{min-width:315px}
+}
+/* END SK2 */

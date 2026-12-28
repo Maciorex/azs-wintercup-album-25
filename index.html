@@ -559,6 +559,55 @@
  .sk-note{font-size:8pt;margin-top:3mm;padding-top:2mm}
  .sk-more{display:none}
 }
+/* SK2 */
+.sk.sk-page{min-height:0}
+.sk-wood,.sk-gate,.sk-clock,.sk-pair{display:grid;align-items:center;gap:4%;grid-template-columns:16% 1fr}
+.sk-wood,.sk-gate,.sk-clock{margin-top:1em;padding:1em 4%;background:#ffe5a0}
+.sk-wood{padding-top:0}
+.sk-wood svg{width:100%;align-self:start}
+.sk-wood h4,.sk-gate h4{margin:.45em 0 .18em;color:var(--vio)}
+.sk-clock,.sk-pair{grid-template-columns:1fr 1fr;align-items:start}
+.sk-clock{background:var(--night);color:white;margin-top:.5em}
+.sk-clock strong,.sk-clock b{display:block;color:var(--sun)}
+.sk-clock b{color:white;margin:.3em 0}
+.sk-clock div+div strong{color:var(--mint)}
+.sk-gate{background:var(--mint)}
+.sk-gate h4{margin-top:0}
+.sk-gate strong{font-size:10cqw;color:var(--vio)}
+.sk-pair .sk-venue{grid-template-columns:45% 1fr 9%;padding:1px 0}
+.sk-pair h3{font-size:4cqw}
+.sk-duels .sk-archive>div{display:grid;grid-template-columns:37% repeat(3,1fr);font-size:clamp(10px,1.8cqw,14px);border-bottom:1px solid #dedbe7;padding:8px;gap:1%}
+.sk-web .sk-cards{gap:12px}
+.sk-web .sk-cards section{padding:6%}
+@container(max-width:550px){.sk-pair,.sk-clock{grid-template-columns:1fr;gap:1em}.sk-clock strong,.sk-pair h3{font-size:28px}.sk-gate,.sk-wood{grid-template-columns:1fr}.sk-wood svg{width:66px}.sk-gate,.sk-wood{gap:0}.sk-gate strong{font-size:42px}}
+@media print{
+ body.proof-mode .sk-page{font-size:9pt}
+ .sk-pair,.sk-clock{grid-template-columns:1fr 1fr;gap:4%}
+ .sk-pair .sk-venue{font-size:8pt}
+ .sk-wood,.sk-gate,.sk-clock{font:9pt/1.26 system-ui;padding:3mm 4%;margin-top:3mm}
+ .sk-wood{padding-top:0}
+ body.proof-mode .sk h4{font:italic 900 16pt/1 Stalkant,sans-serif}
+ body.proof-mode .sk h3{font-size:16pt;margin:3mm 0 1.6mm}
+ .sk-clock strong{font-size:24pt}
+ .sk-gate strong{font-size:38pt}
+ .sk p{margin:2mm 0}
+ .sk-row{padding:1.25mm 0}
+ .sk-pair p{margin-bottom:0}
+}
+@media print{
+ .sk-wood{grid-template-columns:12% 1fr}
+ .sk-row{padding:1mm 0}
+ .sk-note{margin-top:2mm;padding-top:1mm}
+ .sk-match{padding:2mm 0}
+}
+@media screen and (max-width:550px){
+ .sk-web{max-width:calc(100vw - 48px);padding:12px}
+ .sk-sign{flex-wrap:wrap;gap:6px}
+ .sk .sk-versus{font-size:12px}
+ .sk .sk-archive{overflow:auto}
+ .sk .sk-archive>div{min-width:315px}
+}
+/* END SK2 */
 </style>
 </head>
 <body>
@@ -723,44 +772,68 @@ function skTop(size,interactive){
 }
 function skRank(size,interactive=false){return `<div class="sk-rank"><div class="sk-row sk-label"><span>#</span><span>Zawodnik</span><span>Starty</span><span>Imprezy</span><span>Podia</span></div>${skTop(size,interactive)}</div>`}
 function skRival(){return `<p>Po 220 protokołach znaleźliśmy wreszcie klasyfikację, w której Maciek pokonał Kalę. Wystarczyło policzyć starty. W medalach jest 89 do zera. Przez grzeczność nie podamy dla kogo.</p>`}
+
+function skHistory(){
+ const early=[["Małgorzata Michalik", 1, 60], ["Adam Wójtowicz", 1, 58], ["Ludwik Sierpiński", 2, 55], ["Witold Danecki", 2, 48], ["Kasper Leonowicz", 7, 37], ["Michał Szypliński", 10, 33], ["Michał Pawlas", 8, 29], ["Hanna Łaszcz", 4, 33], ["Aleksander Pobikrowski", 1, 34], ["Agnieszka Sikorska", 1, 31], ["Agnieszka Bernas", 16, 10], ["Maciej Chylewski", 1, 21], ["Krzysztof Czaiński", 11, 10], ["Katarzyna Zawarska", 2, 18], ["Hanna Majlert", 12, 8], ["Marta Bosiak", 2, 18], ["Dorota Siedlecka", 9, 10], ["Michał Hellmann", 5, 10], ["Marta Berezik", 7, 8], ["Jakub Gałaszek", 3, 8], ["Małgorzata Cholawo", 2, 6], ["Marta Herda", 2, 6], ["Małgorzata Klepacka", 7, 0], ["Jacek Rojewski", 6, 0], ["Piotr Kalisz", 5, 0], ["Grzegorz Kurek", 5, 0], ["Bartłomiej Witowski", 5, 0], ["Grzegorz Axentowicz", 4, 0], ["Gabriela Bukowska", 4, 0], ["Wojciech Podgórny", 4, 0], ["Andrzej Olczak", 2, 2], ["Maciej Stanisławski", 4, 0], ["Magdalena Lipińska", 3, 0], ["Magdalena Rumińska", 3, 0], ["Agnieszka Schwenk", 1, 2], ["Magdalena Stylińska", 3, 0], ["Marcin Wilczkiewicz", 3, 0], ["Alicja Stępniewska", 1, 2], ["Agnieszka Pejko", 2, 0], ["Andrzej Marasek", 2, 0], ["Rafał Szymura", 2, 0], ["Edyta Nizioł", 1, 1], ["Weronika Wierusz", 2, 0], ["Katarzyna Urban", 2, 0], ["Alicja Gruhn", 2, 0], ["Anna Czempiel", 2, 0], ["Anna Dyląg", 1, 0], ["Fabiana Klofik", 1, 0], ["Zofia Gurba", 1, 0], ["Błażej Kalisz", 1, 0], ["Wojciech Bronowski", 1, 0], ["Anna Sośnicka", 1, 0], ["Grzegorz Całko", 1, 0], ["Lech Gurbiel", 1, 0], ["Maciej Nieć", 1, 0], ["Anna Mondzelewska", 1, 0], ["Dominika Derżecka", 1, 0], ["Iwona Gabriel", 1, 0], ["Katarzyna Szymczyk", 1, 0], ["Magdalena Jarosik", 1, 0], ["Monika Zielińska", 1, 0], ["Filip Peliszko", 1, 0], ["Kacper Puszkiel", 1, 0], ["Michał Przeciechowski", 1, 0], ["Michał Regiel", 1, 0], ["Mikołaj Żukowski", 1, 0], ["Piotr Górka", 1, 0], ["Łukasz Bielecki", 1, 0], ["Agata Siudak", 1, 0], ["Katarzyna Jaszowska", 1, 0], ["Jan Marcinkowski", 1, 0], ["Tomasz Dziedzicki", 1, 0], ["Justyna Dziedzicka", 1, 0], ["Katarzyna Kłopocińska", 1, 0], ["Ewa Axentowicz", 1, 0], ["Jacek Mieszczak", 1, 0]];
+ return `<details class="sk-duels"><summary>＋ Od pierwszej zimy · 2002/03–2007/08 · 76 medalistów</summary>
+ <p>Organizatorzy odnotowali 214 medali z pierwszych sześciu zim. Każdy potwierdza co najmniej jeden start. W dwóch sezonach (2004/05 i 2005/06) medal za dwubój liczymy ostrożnie tylko raz. Starty bez podium pozostają nieznane.</p>
+ <p>W tabeli z albumu X-lecia (s. 36–37) Kala ma 28 złotych, 9 srebrnych i 4 brązowe medale. Wszystkie 41 znajdujemy w 42 startach od 2008/09 do 2011/12. Do tego dochodzi 57 późniejszych startów. Gdyby znalazło się jeszcze pięć wcześniejszych, byłby remis z Maćkiem.</p>
+ <div class="sk-list sk-archive" tabindex="0"><div><b>Zawodnik</b><b>Medale do 07/08</b><b>Starty od 08/09</b><b>Minimum</b></div>${early.map(([n,v,t])=>`<div><span>${e(n)}</span><span>${v}</span><span>${t}</span><b>≥ ${v+t}</b></div>`).join('')}</div>
+ <p class="sk-note">Połączenie według imienia i nazwiska. Zmiany nazwiska i różnice pisowni mogą zaniżać minimum. Pełne porównanie wymaga list wyników z miejscami poza podium, DNF i DSQ.</p></details>`
+}
+function skWood(){
+ return `<div class="sk-wood"><svg viewBox="0 0 100 110" aria-hidden="true"><path fill="#6000bc" d="M5 0h30l30 52H35z"/><path fill="#111019" d="M95 0H65L35 52h30z"/><circle cx="50" cy="65" r="42" fill="#f3a133" stroke="#111019" stroke-width="3"/>${[35,29,23,17].map(r=>`<ellipse cx="50" cy="65" rx="${r}" ry="${r-3}" transform="rotate(-32 50 65)" fill="none" stroke="#bf6f19" stroke-width="1.5"/>`).join('')}<text x="50" y="84" text-anchor="middle" style="font:italic 900 56px Stalkant,sans-serif">4</text></svg><div><h4>Drewniane medale</h4><b>15 × Katarzyna Ostrowska　 14 × Urszula Horeczy</b><br>Po 10 czwartych miejsc mają Aleksandra Malinowska, Antoni Szczepanik i Paweł Jaksina.</div></div>`
+}
+function skClock(){
+ return `<div class="sk-clock"><div><strong>4:09,09</strong><b>Nelli Levoniuk · GS 2012</b>Drugi przejazd o 88,98 s szybciej. Na mecie nadal +5:33,56.</div><div><strong>2:31,13</strong><b>Kajetan Szafran · GS 2017</b>Pierwszy przejazd w 48,53 s. Drugi trwał ponad trzy razy tyle. Strata +1:58,21.</div></div>`
+}
+function skGate(){
+ return `<div class="sk-gate"><strong>30.</strong><div><h4>Ostatni gasi światło</h4>Szymon Szczerbik pięć razy ruszał do drugiego przejazdu z 30. czasem. Piotr Karolus i Maciek Żabski po cztery. Maciek zawsze awansował. Z trzydziestego na 27., 24., 29. i 25. miejsce.</div></div>`
+}
 function recordsPage(){
  const source=(url,txt)=>`<a href="https://wintercup.pl/wp-content/uploads/${url}.pdf" target="_blank" rel="noopener">${txt} ↗</a>`;
  return `<article class="sk sk-web"><div class="sk-sign">${skLogo} AZS Winter Cup × Stalkant FM <span>Album 25-lecia</span></div>
  ${skHead('18 zim　 /　 2008/09 – 2025/26','Zawsze<br><em>na starcie</em>')}
  <div class="sk-versus"><div><strong>104</strong>Maciej Żabski</div><i>VS</i><div><strong>99</strong>Karolina Klimek</div></div>
  ${skRival()}
- <h3>Najwięcej startów w 18 sezonach</h3>
- <p>W 110 imprezach liczymy po jednym starcie za slalom i gigant. Rozwiń nazwisko, żeby zobaczyć sezony i wiersze z protokołów.</p>
- ${skRank(10,true)}
- <div class="sk-note">Pierwsze sześć sezonów nie ma pełnego zestawu protokołów. Ranking obejmuje 18 zim od 2008/09. Za start liczymy również DNF i DSQ, pomijamy DNS w pierwszym przejeździe, starty poza konkursem i imprezy specjalne.</div>
- <h3>Derby redakcji</h3>${skScore()}<p>Spotkali się na starcie 67 razy. W 62 konkurencjach obaj dostali miejsce. Pozostałe pięć zostawiamy do rozstrzygnięcia przy mikrofonie.</p>
- <details class="sk-duels"><summary>Wszystkie pojedynki · 67</summary><div class="sk-list" tabindex="0"><div><span>Data i trasa</span><b>Maciek</b><b>Antek</b><span></span></div>${skResults.duels.map(([label,a,b,u])=>`<a href="${e(u)}" target="_blank" rel="noopener"><span>${e(label)}</span><b class="${a&&b&&a<b?'sk-win':''}">${a||'–'}</b><b class="${a&&b&&b<a?'sk-win':''}">${b||'–'}</b><em>PDF ↗</em></a>`).join('')}</div></details>
- <div class="sk-sub">2008/09 – 2025/26</div><h3>Tuż za podium</h3>
- <p>Katarzyna Ostrowska była czwarta <b>15 razy</b>, Urszula Horeczy 14. Po 10 czwartych miejsc uzbierali Aleksandra Malinowska, Antoni Szczepanik i Paweł Jaksina.</p>
- <div class="sk-sub">14 sezonów opisanych w albumie　 /　 2012/13 – 2025/26</div><h3>Statystyki, o które nikt nie prosił</h3>
+ <p class="sk-note">Od 2002/03 znamy medalistów. Pełne protokoły mamy od 2008/09. Wynik 104 do 99 dotyczy tych 18 zim.</p>${skHistory()}
+ ${skWood()}
+ <div class="sk-sub">2012/13 – 2025/26　 /　 14 zim</div><h3>Najdłuższe przejazdy · Harenda</h3>
+ ${skClock()}<p>${source('2014/11/1213_12_21_harenda_wyniki_k','Gigant kobiet 2012')}　 ${source('2017/02/170226_harenda_wyniki_m','Gigant mężczyzn 2017')}</p>
+ ${skGate()}
+ <h3>Statystyki, o które nikt nie prosił</h3>
  <div class="sk-cards">
  <section><strong>+5:33,56</strong><h4>Jeszcze jeden przejazd</h4>Po pierwszym przejeździe giganta Nelli Levoniuk traciła 3:31,02. Po dwóch przejazdach miała czas 6:49,20. Tego samego dnia ukończyła też slalom. ${source('2014/11/1213_12_21_harenda_wyniki_k','Wyniki')}</section>
  <section><strong>–72,25 s</strong><h4>Drugi raz już znał trasę</h4>Łukasz Martosz zaczął slalom od czasu 1:58,56. Za drugim razem wystarczyło 46,31 s. Zajął 25. miejsce. ${source('2016/02/2016_02_05_Zakopane_wyniki_m','Harenda 2016')}</section>
  <section><strong>0,01 s</strong><h4>Tyle do brązu</h4>O jedną setną z podium minęli się ${source('2014/11/20131220_harenda_wyniki_m','Szymon Mitan')}, ${source('2015/01/2015_01_16_kluszkowce_wyniki_k','Karolina Klimek')} i ${source('2026/01/260123_wintercup_wyniki_m','Maciej Schiele')}.</section>
  <section><strong>–88,98 s</strong><h4>Rozgrzewka się skończyła</h4>Największa poprawa między przejazdami też należy do Nelli. Z 4:09,09 zeszła na 2:40,11. Prawie półtorej minuty w jednym przejeździe. ${source('2014/11/1213_12_21_harenda_wyniki_k','Harenda 2012')}</section>
  <section><strong>30 → 28</strong><h4>Awans mimo wszystko</h4>Bartłomiej Derda wszedł do drugiego przejazdu ze stratą 26,60 s. Drugi slalom pojechał o 40,91 s wolniej. Awansował o dwa miejsca. ${source('2014/11/1213_02_08_harenda_wyniki_m','Harenda 2013')}</section>
+ <section><strong>4 × 31.</strong><h4>Pierwszy do bufetu</h4>Bartłomiej Bobrzyński cztery razy miał 31. czas i nie pojechał w drugim przejeździe.</section>
+ <section><strong>8 / 7 / 6</strong><h4>Zamykali stawkę</h4>Ostatnie numerowane miejsce zajmowali najczęściej Hanna Nykowska (8), Jakub Rutkowski (7) i Konrad Szwed (6). Liczymy wyłącznie miejsca w wynikach.</section>
  <section><strong>4 × 30.</strong><h4>Maciek na styk</h4>Cztery razy trzydziesty czas giganta i cztery awanse w drugim przejeździe. Na mecie kolejno 27., 24., 29. i 25. miejsce. Szymon Szczerbik miał 30. czas pięć razy.</section>
- </div><p class="sk-note">W ostatnim zestawieniu liczymy 30. czas, gdy pierwszy przejazd ukończyło ponad 30 osób i zawodnik ruszył do drugiego. Wyniki to obliczenia redakcji na podstawie <a href="https://wintercup.pl/wyniki/">archiwum AZS</a>. Połączyliśmy zapisy Kepa i Kępa oraz Antek i Antoni Zalewski.</p><a class="sk-more" href="#jubileusz">Zobacz rozkładówkę i tabelę medalową →</a></article>`
+ </div><p class="sk-note">W zestawieniu awansów liczymy 30. czas, gdy pierwszy przejazd ukończyło ponad 30 osób i zawodnik ruszył do drugiego. Wyniki to obliczenia redakcji na podstawie <a href="https://wintercup.pl/wyniki/">archiwum AZS</a>. Połączyliśmy zapisy Kepa i Kępa oraz Antek i Antoni Zalewski.</p> <h3>Najwięcej startów w 18 sezonach</h3>
+ <p>W 110 imprezach liczymy po jednym starcie za slalom i gigant. Rozwiń nazwisko, żeby zobaczyć sezony i wiersze z protokołów.</p>
+ ${skRank(10,true)}
+ <div class="sk-note">Pierwsze sześć sezonów nie ma pełnego zestawu protokołów. Ranking obejmuje 18 zim od 2008/09. Za start liczymy również DNF i DSQ, pomijamy DNS w pierwszym przejeździe, starty poza konkursem i imprezy specjalne.</div>
+ <h3>Derby redakcji</h3>${skScore()}<p>Spotkali się na starcie 67 razy. W 62 konkurencjach obaj dostali miejsce. Pozostałe pięć zostawiamy do rozstrzygnięcia przy mikrofonie.</p>
+ <details class="sk-duels"><summary>Wszystkie pojedynki · 67</summary><div class="sk-list" tabindex="0"><div><span>Data i trasa</span><b>Maciek</b><b>Antek</b><span></span></div>${skResults.duels.map(([label,a,b,u])=>`<a href="${e(u)}" target="_blank" rel="noopener"><span>${e(label)}</span><b class="${a&&b&&a<b?'sk-win':''}">${a||'–'}</b><b class="${a&&b&&b<a?'sk-win':''}">${b||'–'}</b><em>PDF ↗</em></a>`).join('')}</div></details>
+<a class="sk-more" href="#jubileusz">Zobacz rozkładówkę i tabelę medalową →</a></article>`
 }
 function byNumbers(){
  const venues=[['Harenda',26],['Mosorny Groń',16],['Czorsztyn-Ski',14],['Palenica',11],['Grapa Ski',5],['Jaworzyna Krynicka',4],['RyterSki',2]];
  const page=(no,h,years,body)=>`<section class="proof-sheet sk sk-page" data-folio="${no}" id="page-${no}"><div class="sk-sign">${skLogo} AZS Winter Cup × Stalkant FM <span>${no}</span></div>${skHead(years,h)}${body}</section>`;
  return page(72,'Winter Cup <em>w liczbach</em>','14 sezonów　 /　 2012/13 – 2025/26',
  `<div class="sk-facts">${[['84','imprezy'],['13','stacji'],['334','konkurencje'],['1 004','miejsca na podium'],['13 806','startów'],['20 998','prób przejazdu']].map(([n,label])=>`<div><strong>${n}</strong>${label}</div>`).join('')}</div>
- <h3>Gdzie się ścigaliśmy?</h3>${venues.map(([name,count])=>`<div class="sk-venue"><span>${name}</span><i style="width:${100*count/26}%"></i><b>${count}</b></div>`).join('')}
+ <div class="sk-pair"><div><h3>Gdzie się ścigaliśmy?</h3>${venues.map(([name,count])=>`<div class="sk-venue"><span>${name}</span><i style="width:${100*count/26}%"></i><b>${count}</b></div>`).join('')}
  <p>Po jednym razie gościły nas Myślenice, Jurgów, Czarna Góra Resort, Szczyrk, Kasprowy Wierch i Złoty Groń.</p>
- <h3>Na mecie</h3><p>Około 1 116 osób z 82 uczelni. W protokołach zapisano <b>18 961 czasów</b>, 1 501 nieukończonych przejazdów i 536 dyskwalifikacji.</p>
+ </div><div><h3>Na mecie</h3><p>Około 1 116 osób z 82 uczelni. W protokołach zapisano <b>18 961 czasów</b>, 1 501 nieukończonych przejazdów i 536 dyskwalifikacji.</p>
  <p><b>Wygrane</b>　Maja Chyla 24 · Jakub Ilewicz 30<br><b>Podia</b>　Karolina Klimek 48 · Antoni Szczepanik 41<br><b>Starty</b>　Katarzyna Ostrowska 74 · Maciej Żabski 98</p>
+ </div></div><h3>Najdłuższe przejazdy · Harenda</h3>${skClock()}${skGate()}
  <p><b>O jedną setną.</b> Tyle do brązu zabrakło Szymonowi Mitanowi na Harendzie, Karolinie Klimek w Kluszkowcach i Maciejowi Schielemu w Myślenicach.</p><div class="sk-note">168 protokołów eliminacji i finałów SL i GS. Liczby osób i uczelni są szacunkowe. Remisy dały dwa dodatkowe miejsca na podium.</div>`)+
  page(73,'Zawsze <em>na starcie</em>','18 sezonów　 /　 2008/09 – 2025/26',
- `${skRank(7)}${skRival()}<h3>Derby redakcji</h3>${skScore()}
- <p>Z 67 wspólnych startów w 62 obaj autorzy dostali miejsce. Pięć kolejnych pojedynków czeka na werdykt studia Stalkant FM.</p>
- <div class="sk-note">220 protokołów ze 110 imprez. Osobno liczymy starty w gigancie i slalomie, w tym DNF i DSQ. Z pierwszych sześciu sezonów brakuje pełnych protokołów.</div>`);
+ `${skRank(7)}${skRival()}${skWood()}<h3>Derby redakcji</h3>${skScore()}
+ <p>67 wspólnych startów. W 62 obaj mieli miejsce, pięć czeka na werdykt studia Stalkant FM.</p>
+ <div class="sk-note">220 protokołów ze 110 imprez. Osobno liczymy starty w gigancie i slalomie, w tym DNF i DSQ. Od 2002/03 do 2007/08 znamy 214 medali, lecz brakuje pełnych wyników. Pięć wcześniejszych startów Kali dałoby remis.</div>`);
 }
 
 function features(n,notes,edit=false){
