@@ -16,6 +16,21 @@
 .proof-byline{font:10px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
 .proof-story{margin:32px 0}
 .proof-story p{margin-bottom:16px}
+.zawoja-story{display:flow-root}
+.proof-story .zawoja-story h4{font:bold 1.24em/1.2 var(--proof-serif);color:var(--edition,#134776);margin:8px 0 16px;break-after:avoid}
+.zawoja-photo{float:left;width:min(27%,196px);margin:4px 24px 12px 0;break-inside:avoid}
+.zawoja-photo img{display:block;width:100%;height:auto}
+.zawoja-photo figcaption{font:11.5px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--muted);padding-top:6px}
+@container (max-width:560px){
+  .zawoja-photo{float:none;width:min(72%,225px);margin:12px auto 16px}
+}
+@media print{
+  .proof-story .zawoja-story h4{margin:1mm 0 2mm}
+  .zawoja-story{display:block}
+  .zawoja-photo{float:left;width:34mm;margin:1mm 5mm 2mm 0}
+  .zawoja-photo figcaption{font-size:7.5pt;line-height:1.15;padding-top:1mm}
+  body.proof-mode .season-leaf .proof-story:has(.zawoja-story) p{margin-bottom:1.6mm}
+}
 .harenda-inset{float:right;clear:right;width:min(22%,156px);margin:5px 0 12px 24px;break-inside:avoid}
 .harenda-inset>.proof-photo{margin:0}
 .harenda-inset .proof-photo figcaption{font-size:11.5px;line-height:1.4;padding-top:6px}

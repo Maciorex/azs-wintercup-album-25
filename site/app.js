@@ -494,6 +494,17 @@ function layoutControls(s) {
     </div><a class="button secondary" href="#${s.id}:podglad">Sprawdź układ w podglądzie</a>
   </details>`;
 }
+function zawojaStory(story,notes) {
+  const key='box2014013100000053';
+  const meta=notes[key+'Meta']?.split('|')||[];
+  const img=notes[key+'Image'],caption=notes[key+'Credit'];
+  const show=meta[1]==='story' && meta[2]==='zawoja' && meta[4]!=='1' && isChapterImage(img);
+  const photo=show?`<figure class="zawoja-photo"><img src="${e(img)}" alt="Tomek Kępa w siatce na Mosornym Groniu">${caption?`<figcaption>${e(caption)}</figcaption>`:''}</figure>`:'';
+  const heading=/<p>(W Zawoi na Mosornym Groniu[^<]*)<\/p>/iu;
+  if(!heading.test(story))return story+photo;
+  return story.replace(/<p>(W Zawoi na Mosornym Groniu[^<]*)<\/p>([\s\S]*?)(?=<p>21\s+lutego|<\/section>)/iu,
+    (_,title,copy)=>`<section class="zawoja-story"><h4>${title}</h4>${photo}${copy}</section>`);
+}
 function harendaInset(story,photo) {
   const inset=`<aside class="harenda-inset">${photo}</aside>`;
   const anchor=story.search(/<p>[^<]*?21\s+lutego/iu);
@@ -515,7 +526,7 @@ function blockList(notes){
   for(const [key,value] of Object.entries(notes)){
     if(!blockField(key)||!key.endsWith('Meta')||!value)continue;
     const [type,page,side,rank,hidden]=value.split('|');
-    if(!Object.hasOwn(blockTypes,type)||!order.includes(page)||!['before','after'].includes(side)||!Number.isFinite(+rank))continue;
+    if(!Object.hasOwn(blockTypes,type)||!order.includes(page)||!['before','after','zawoja'].includes(side)||!Number.isFinite(+rank))continue;
     items.push({id:key.slice(0,-4),type,page,side,rank:+rank,hidden:hidden==='1'});
   }
   return items.sort((a,b)=>order.indexOf(a.page)-order.indexOf(b.page)||b.side.localeCompare(a.side)||a.rank-b.rank||a.id.localeCompare(b.id));
@@ -540,7 +551,7 @@ function blockEditor(s,contents=false){
       </header>
       <div class="extra-row">
         <label>Strona<select data-box-option="page">${blockOptions(pages,page)}</select></label>
-        <label>Położenie<select data-box-option="side">${blockOptions({before:'Przed główną treścią',after:'Po głównej treści'},side)}</select></label>
+        <label>Położenie<select data-box-option="side">${blockOptions({before:'Przed główną treścią',after:'Po głównej treści',...(s.id==='s2013-14'&&id==='box2014013100000053'&&page==='story'?{zawoja:'Przy relacji z Zawoi'}:{})},side)}</select></label>
       </div>
       ${['anecdote','text'].includes(type)?field(s.id,id+'Title','Nagłówek','Opcjonalnie','input'):''}
       ${type!=='photo'?field(s.id,id+'Body',type==='quote'?'Treść cytatu':'Treść bloku','Wpisz tekst…'):''}
@@ -573,7 +584,7 @@ function blockChange(target,action){
     const id='box'+crypto.randomUUID().replaceAll('-','').slice(0,16);
     b={id,type,page,side:'after',rank:last(),hidden:false};
   }else if(!b)return;
-  else if(action==='page'||action==='side'){b[action]=target.value;b.rank=last()}
+  else if(action==='page'||action==='side'){b[action]=target.value;if(b.page!=='story'&&b.side==='zawoja')b.side='after';b.rank=last()}
   else if(action==='hide'||action==='restore')b.hidden=action==='hide';
   else{
     const group=list.filter(x=>!x.hidden&&x.page===b.page&&x.side===b.side);
@@ -748,7 +759,8 @@ function proofChapter(s) {
     ${notes.heroPosition==='above'?'':proofPhoto(s,1,true)}
     ${subtitle ? `<p class="proof-subtitle">${e(subtitle)}</p>` : ''}
     ${notes.writer ? `<p class="proof-byline">Tekst: ${e(notes.writer)}</p>` : ''}`;
-  const story=`<section class="proof-story"><h3>Kronika sezonu</h3>${notes.draft && notes.draft===reconstructed[s.id]?.draft ? "<p><small>Rekonstrukcja z rozmowy · szkic do weryfikacji</small></p>" : ""}${proofText(notes.draft,'Tu pojawi się tekst z pola „Szkic tekstu do albumu” w zakładce Treść i notatki.')}</section>`;
+  let story=`<section class="proof-story"><h3>Kronika sezonu</h3>${notes.draft && notes.draft===reconstructed[s.id]?.draft ? "<p><small>Rekonstrukcja z rozmowy · szkic do weryfikacji</small></p>" : ""}${proofText(notes.draft,'Tu pojawi się tekst z pola „Szkic tekstu do albumu” w zakładce Treść i notatki.')}</section>`;
+  if(s.id==='s2013-14')story=zawojaStory(story,notes);
   const memory=proofLetter(s,notes);
   const results=`<section class="proof-results"><h3>Karta wyników · ${e(s.label)}</h3><p class="proof-results-caption">Klasyfikacje końcowe sezonu. Top 10 SL/GS oraz uczelnie kobiet i mężczyzn.</p><div class="proof-results-grid">${categoryOrder.map(category=>proofRanking(s.classifications.find(c=>c.category===category))).join('')}</div><p class="proof-credit">Źródło: oficjalne archiwum wyników AZS Winter Cup. Nazwy i kolejność według dokumentów źródłowych.${s.label==='2016/17'?' W rankingu mężczyzn sklasyfikowano osiem uczelni.':''}</p></section>`;
   const content = {opening, story:arrangedPhoto(s,2,story,notes.storyPosition??storySide(s)), results, memory};
