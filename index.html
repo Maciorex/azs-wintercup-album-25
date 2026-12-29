@@ -607,6 +607,48 @@
  .sk .sk-archive{overflow:auto}
  .sk .sk-archive>div{min-width:315px}
 }
+.sk-finish{display:grid;grid-template-columns:1fr 1fr;gap:0 5%;font-size:clamp(12px,1.58cqw,17px)}
+.sk-finish>div{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:.32em 0;border-bottom:1px solid #dedbe7;line-height:1.15}
+.sk-finish strong,.sk-tally b{color:var(--vio);font:italic 900 1.65em/1 Stalkant,sans-serif}
+.sk-finish>div:nth-child(3n+2){border-bottom-color:#4dbaba}
+.sk-finish h5,.sk-tally{font:800 .78em/1.2 system-ui;letter-spacing:.06em;text-transform:uppercase}
+.sk-finish h5{grid-column:1/-1;margin:.6em 0 0;color:#575164}
+.sk-tally{display:flex;justify-content:space-between;margin:.7em 0;background:#f4eefb;padding:.75em}
+.sk-tally b{display:block;font-size:2em}
+.sk .sk-wood{grid-template-columns:31% 1fr;padding:0 3% 0 0;gap:2%;background:#fff3d4}
+.sk-wood header{display:grid;justify-items:center;align-content:start;text-align:center;background:#ffdd85;height:100%;padding:0 6% 5%}
+.sk-wood header svg{width:37%}
+.sk-wood header h4{font-size:3.1cqw;margin:.24em 0}
+.sk-wood small{font-weight:650;line-height:1.2;font-size:.81em}
+.sk-wood ol{margin:0;padding:0;list-style:none}
+.sk-wood li{display:grid;grid-template-columns:1.5em minmax(0,1.55fr) 1fr 1.6em;align-items:center;gap:2%;padding:.28em 0;font-weight:650;border-bottom:1px solid #eddaae}
+.sk-wood li:last-child{border:0}
+.sk-wood li b,.sk-wood li strong{font:italic 900 1.55em/1 Stalkant,sans-serif;color:var(--vio)}
+.sk-wood li strong{text-align:right}
+.sk-wood li i{background:#e8dcb9;transform:skew(-18deg);height:.54em}
+.sk-wood li i span{display:block;height:100%;background:var(--vio)}
+.sk-wood li:first-child{font-weight:850}
+.sk-wood li:first-child i span{background:var(--night)}
+@container(max-width:610px){
+ .sk .sk-wood{grid-template-columns:1fr;padding:0;gap:0}
+ .sk-wood header{grid-template-columns:52px 1fr;align-items:center;column-gap:8px;padding:0 8px 8px;text-align:left;justify-items:start}
+ .sk-wood header svg{grid-row:1/3;width:100%}
+ .sk-wood header h4{font-size:23px}
+ .sk-wood ol{padding:5px 10px;font-size:13px}
+ .sk-wood li{grid-template-columns:1.4em minmax(0,3fr) 1fr 1.45em}
+}
+@media print{
+ .sk-finish{font-size:8pt}
+ .sk-finish h5{margin-top:1mm}
+ .sk-finish>div{padding:.5mm 0}
+ .sk-tally{margin:1mm 0;padding:1.2mm}
+ .sk .sk-wood{margin-top:2mm;font-size:8.5pt}
+ .sk-wood header svg{width:12mm}
+ body.proof-mode .sk .sk-wood h4{font-size:13pt}
+ .sk-wood li{padding:.45mm 0}
+ .sk-wood li b,.sk-wood li strong{font-size:12pt}
+ .sk-wood small{font-size:7.5pt}
+}
 /* END SK2 */
 </style>
 </head>
@@ -782,7 +824,12 @@ function skHistory(){
  <p class="sk-note">Połączenie według imienia i nazwiska. Zmiany nazwiska i różnice pisowni mogą zaniżać minimum. Pełne porównanie wymaga list wyników z miejscami poza podium, DNF i DSQ.</p></details>`
 }
 function skWood(){
- return `<div class="sk-wood"><svg viewBox="0 0 100 110" aria-hidden="true"><path fill="#6000bc" d="M5 0h30l30 52H35z"/><path fill="#111019" d="M95 0H65L35 52h30z"/><circle cx="50" cy="65" r="42" fill="#f3a133" stroke="#111019" stroke-width="3"/>${[35,29,23,17].map(r=>`<ellipse cx="50" cy="65" rx="${r}" ry="${r-3}" transform="rotate(-32 50 65)" fill="none" stroke="#bf6f19" stroke-width="1.5"/>`).join('')}<text x="50" y="84" text-anchor="middle" style="font:italic 900 56px Stalkant,sans-serif">4</text></svg><div><h4>Drewniane medale</h4><b>15 × Katarzyna Ostrowska　 14 × Urszula Horeczy</b><br>Po 10 czwartych miejsc mają Aleksandra Malinowska, Antoni Szczepanik i Paweł Jaksina.</div></div>`
+ const ranks=[[1,'Katarzyna Ostrowska',15],[2,'Urszula Horeczy',14],[3,'Aleksandra Malinowska',10],[3,'Antoni Szczepanik',10],[3,'Paweł Jaksina',10]];
+ return `<div class="sk-wood"><header><svg viewBox="0 0 100 110" aria-hidden="true"><path fill="#6000bc" d="M5 0h30l30 52H35z"/><path fill="#111019" d="M95 0H65L35 52h30z"/><circle cx="50" cy="65" r="42" fill="#f3a133" stroke="#111019" stroke-width="3"/>${[35,29,23,17].map(r=>`<ellipse cx="50" cy="65" rx="${r}" ry="${r-3}" transform="rotate(-32 50 65)" fill="none" stroke="#bf6f19" stroke-width="1.5"/>`).join('')}<text x="50" y="84" text-anchor="middle" style="font:italic 900 56px Stalkant,sans-serif">4</text></svg><h4>Drewniane medale</h4><small>Najwięcej czwartych miejsc<br>2008/09 – 2025/26</small></header><ol>${ranks.map(([place,name,n])=>`<li value="${place}"><b>${place}.</b><span>${name}</span><i aria-hidden="true"><span style="width:${100*n/15}%"></span></i><strong>${n}</strong></li>`).join('')}</ol></div>`
+}
+function skFinish(){
+ const best=[['Zwycięstwa','Maja Chyla',24,'Jakub Ilewicz',30],['Miejsca na podium','Karolina Klimek',48,'Antoni Szczepanik',41],['Starty','Katarzyna Ostrowska',74,'Maciej Żabski',98]];
+ return `<h3>Na mecie</h3><div>Około 1 116 osób z 82 uczelni</div><div class="sk-tally"><span><b>18 961</b>czasów</span><span><b>1 501</b>DNF</span><span><b>536</b>DSQ</span></div><div class="sk-finish">${best.map(([label,w,x,m,y])=>`<h5>${label}</h5><div>${w}<strong>${x}</strong></div><div>${m}<strong>${y}</strong></div>`).join('')}</div>`
 }
 function skClock(){
  return `<div class="sk-clock"><div><strong>4:09,09</strong><b>Nelli Levoniuk · GS 2012</b>Drugi przejazd o 88,98 s szybciej. Na mecie nadal +5:33,56.</div><div><strong>2:31,13</strong><b>Kajetan Szafran · GS 2017</b>Pierwszy przejazd w 48,53 s. Drugi trwał ponad trzy razy tyle. Strata +1:58,21.</div></div>`
@@ -826,10 +873,8 @@ function byNumbers(){
  `<div class="sk-facts">${[['84','imprezy'],['13','stacji'],['334','konkurencje'],['1 004','miejsca na podium'],['13 806','startów'],['20 998','prób przejazdu']].map(([n,label])=>`<div><strong>${n}</strong>${label}</div>`).join('')}</div>
  <div class="sk-pair"><div><h3>Gdzie się ścigaliśmy?</h3>${venues.map(([name,count])=>`<div class="sk-venue"><span>${name}</span><i style="width:${100*count/26}%"></i><b>${count}</b></div>`).join('')}
  <p>Po jednym razie gościły nas Myślenice, Jurgów, Czarna Góra Resort, Szczyrk, Kasprowy Wierch i Złoty Groń.</p>
- </div><div><h3>Na mecie</h3><p>Około 1 116 osób z 82 uczelni. W protokołach zapisano <b>18 961 czasów</b>, 1 501 nieukończonych przejazdów i 536 dyskwalifikacji.</p>
- <p><b>Wygrane</b>　Maja Chyla 24 · Jakub Ilewicz 30<br><b>Podia</b>　Karolina Klimek 48 · Antoni Szczepanik 41<br><b>Starty</b>　Katarzyna Ostrowska 74 · Maciej Żabski 98</p>
- </div></div><h3>Najdłuższe przejazdy · Harenda</h3>${skClock()}${skGate()}
- <p><b>O jedną setną.</b> Tyle do brązu zabrakło Szymonowi Mitanowi na Harendzie, Karolinie Klimek w Kluszkowcach i Maciejowi Schielemu w Myślenicach.</p><div class="sk-note">168 protokołów eliminacji i finałów SL i GS. Liczby osób i uczelni są szacunkowe. Remisy dały dwa dodatkowe miejsca na podium.</div>`)+
+ </div><div>${skFinish()}</div></div><h3>Najdłuższe przejazdy · Harenda</h3>${skClock()}${skGate()}
+ <p><b>O setną od brązu.</b> Szymon Mitan na Harendzie, Karolina Klimek w Kluszkowcach i Maciej Schiele w Myślenicach zajęli czwarte miejsce ze stratą 0,01 s do podium.</p><div class="sk-note">168 protokołów eliminacji i finałów SL i GS. Liczby osób i uczelni są szacunkowe. Remisy dały dwa dodatkowe miejsca na podium.</div>`)+
  page(73,'Zawsze <em>na starcie</em>','18 sezonów　 /　 2008/09 – 2025/26',
  `${skRank(7)}${skRival()}${skWood()}<h3>Derby redakcji</h3>${skScore()}
  <p>67 wspólnych startów. W 62 obaj mieli miejsce, pięć czeka na werdykt studia Stalkant FM.</p>

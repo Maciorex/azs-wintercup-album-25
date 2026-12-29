@@ -127,7 +127,12 @@ function skHistory(){
  <p class="sk-note">Połączenie według imienia i nazwiska. Zmiany nazwiska i różnice pisowni mogą zaniżać minimum. Pełne porównanie wymaga list wyników z miejscami poza podium, DNF i DSQ.</p></details>`
 }
 function skWood(){
- return `<div class="sk-wood"><svg viewBox="0 0 100 110" aria-hidden="true"><path fill="#6000bc" d="M5 0h30l30 52H35z"/><path fill="#111019" d="M95 0H65L35 52h30z"/><circle cx="50" cy="65" r="42" fill="#f3a133" stroke="#111019" stroke-width="3"/>${[35,29,23,17].map(r=>`<ellipse cx="50" cy="65" rx="${r}" ry="${r-3}" transform="rotate(-32 50 65)" fill="none" stroke="#bf6f19" stroke-width="1.5"/>`).join('')}<text x="50" y="84" text-anchor="middle" style="font:italic 900 56px Stalkant,sans-serif">4</text></svg><div><h4>Drewniane medale</h4><b>15 × Katarzyna Ostrowska　 14 × Urszula Horeczy</b><br>Po 10 czwartych miejsc mają Aleksandra Malinowska, Antoni Szczepanik i Paweł Jaksina.</div></div>`
+ const ranks=[[1,'Katarzyna Ostrowska',15],[2,'Urszula Horeczy',14],[3,'Aleksandra Malinowska',10],[3,'Antoni Szczepanik',10],[3,'Paweł Jaksina',10]];
+ return `<div class="sk-wood"><header><svg viewBox="0 0 100 110" aria-hidden="true"><path fill="#6000bc" d="M5 0h30l30 52H35z"/><path fill="#111019" d="M95 0H65L35 52h30z"/><circle cx="50" cy="65" r="42" fill="#f3a133" stroke="#111019" stroke-width="3"/>${[35,29,23,17].map(r=>`<ellipse cx="50" cy="65" rx="${r}" ry="${r-3}" transform="rotate(-32 50 65)" fill="none" stroke="#bf6f19" stroke-width="1.5"/>`).join('')}<text x="50" y="84" text-anchor="middle" style="font:italic 900 56px Stalkant,sans-serif">4</text></svg><h4>Drewniane medale</h4><small>Najwięcej czwartych miejsc<br>2008/09 – 2025/26</small></header><ol>${ranks.map(([place,name,n])=>`<li value="${place}"><b>${place}.</b><span>${name}</span><i aria-hidden="true"><span style="width:${100*n/15}%"></span></i><strong>${n}</strong></li>`).join('')}</ol></div>`
+}
+function skFinish(){
+ const best=[['Zwycięstwa','Maja Chyla',24,'Jakub Ilewicz',30],['Miejsca na podium','Karolina Klimek',48,'Antoni Szczepanik',41],['Starty','Katarzyna Ostrowska',74,'Maciej Żabski',98]];
+ return `<h3>Na mecie</h3><div>Około 1 116 osób z 82 uczelni</div><div class="sk-tally"><span><b>18 961</b>czasów</span><span><b>1 501</b>DNF</span><span><b>536</b>DSQ</span></div><div class="sk-finish">${best.map(([label,w,x,m,y])=>`<h5>${label}</h5><div>${w}<strong>${x}</strong></div><div>${m}<strong>${y}</strong></div>`).join('')}</div>`
 }
 function skClock(){
  return `<div class="sk-clock"><div><strong>4:09,09</strong><b>Nelli Levoniuk · GS 2012</b>Drugi przejazd o 88,98 s szybciej. Na mecie nadal +5:33,56.</div><div><strong>2:31,13</strong><b>Kajetan Szafran · GS 2017</b>Pierwszy przejazd w 48,53 s. Drugi trwał ponad trzy razy tyle. Strata +1:58,21.</div></div>`
@@ -171,10 +176,8 @@ function byNumbers(){
  `<div class="sk-facts">${[['84','imprezy'],['13','stacji'],['334','konkurencje'],['1 004','miejsca na podium'],['13 806','startów'],['20 998','prób przejazdu']].map(([n,label])=>`<div><strong>${n}</strong>${label}</div>`).join('')}</div>
  <div class="sk-pair"><div><h3>Gdzie się ścigaliśmy?</h3>${venues.map(([name,count])=>`<div class="sk-venue"><span>${name}</span><i style="width:${100*count/26}%"></i><b>${count}</b></div>`).join('')}
  <p>Po jednym razie gościły nas Myślenice, Jurgów, Czarna Góra Resort, Szczyrk, Kasprowy Wierch i Złoty Groń.</p>
- </div><div><h3>Na mecie</h3><p>Około 1 116 osób z 82 uczelni. W protokołach zapisano <b>18 961 czasów</b>, 1 501 nieukończonych przejazdów i 536 dyskwalifikacji.</p>
- <p><b>Wygrane</b>　Maja Chyla 24 · Jakub Ilewicz 30<br><b>Podia</b>　Karolina Klimek 48 · Antoni Szczepanik 41<br><b>Starty</b>　Katarzyna Ostrowska 74 · Maciej Żabski 98</p>
- </div></div><h3>Najdłuższe przejazdy · Harenda</h3>${skClock()}${skGate()}
- <p><b>O jedną setną.</b> Tyle do brązu zabrakło Szymonowi Mitanowi na Harendzie, Karolinie Klimek w Kluszkowcach i Maciejowi Schielemu w Myślenicach.</p><div class="sk-note">168 protokołów eliminacji i finałów SL i GS. Liczby osób i uczelni są szacunkowe. Remisy dały dwa dodatkowe miejsca na podium.</div>`)+
+ </div><div>${skFinish()}</div></div><h3>Najdłuższe przejazdy · Harenda</h3>${skClock()}${skGate()}
+ <p><b>O setną od brązu.</b> Szymon Mitan na Harendzie, Karolina Klimek w Kluszkowcach i Maciej Schiele w Myślenicach zajęli czwarte miejsce ze stratą 0,01 s do podium.</p><div class="sk-note">168 protokołów eliminacji i finałów SL i GS. Liczby osób i uczelni są szacunkowe. Remisy dały dwa dodatkowe miejsca na podium.</div>`)+
  page(73,'Zawsze <em>na starcie</em>','18 sezonów　 /　 2008/09 – 2025/26',
  `${skRank(7)}${skRival()}${skWood()}<h3>Derby redakcji</h3>${skScore()}
  <p>67 wspólnych startów. W 62 obaj mieli miejsce, pięć czeka na werdykt studia Stalkant FM.</p>

@@ -490,4 +490,46 @@
  .sk .sk-archive{overflow:auto}
  .sk .sk-archive>div{min-width:315px}
 }
+.sk-finish{display:grid;grid-template-columns:1fr 1fr;gap:0 5%;font-size:clamp(12px,1.58cqw,17px)}
+.sk-finish>div{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:.32em 0;border-bottom:1px solid #dedbe7;line-height:1.15}
+.sk-finish strong,.sk-tally b{color:var(--vio);font:italic 900 1.65em/1 Stalkant,sans-serif}
+.sk-finish>div:nth-child(3n+2){border-bottom-color:#4dbaba}
+.sk-finish h5,.sk-tally{font:800 .78em/1.2 system-ui;letter-spacing:.06em;text-transform:uppercase}
+.sk-finish h5{grid-column:1/-1;margin:.6em 0 0;color:#575164}
+.sk-tally{display:flex;justify-content:space-between;margin:.7em 0;background:#f4eefb;padding:.75em}
+.sk-tally b{display:block;font-size:2em}
+.sk .sk-wood{grid-template-columns:31% 1fr;padding:0 3% 0 0;gap:2%;background:#fff3d4}
+.sk-wood header{display:grid;justify-items:center;align-content:start;text-align:center;background:#ffdd85;height:100%;padding:0 6% 5%}
+.sk-wood header svg{width:37%}
+.sk-wood header h4{font-size:3.1cqw;margin:.24em 0}
+.sk-wood small{font-weight:650;line-height:1.2;font-size:.81em}
+.sk-wood ol{margin:0;padding:0;list-style:none}
+.sk-wood li{display:grid;grid-template-columns:1.5em minmax(0,1.55fr) 1fr 1.6em;align-items:center;gap:2%;padding:.28em 0;font-weight:650;border-bottom:1px solid #eddaae}
+.sk-wood li:last-child{border:0}
+.sk-wood li b,.sk-wood li strong{font:italic 900 1.55em/1 Stalkant,sans-serif;color:var(--vio)}
+.sk-wood li strong{text-align:right}
+.sk-wood li i{background:#e8dcb9;transform:skew(-18deg);height:.54em}
+.sk-wood li i span{display:block;height:100%;background:var(--vio)}
+.sk-wood li:first-child{font-weight:850}
+.sk-wood li:first-child i span{background:var(--night)}
+@container(max-width:610px){
+ .sk .sk-wood{grid-template-columns:1fr;padding:0;gap:0}
+ .sk-wood header{grid-template-columns:52px 1fr;align-items:center;column-gap:8px;padding:0 8px 8px;text-align:left;justify-items:start}
+ .sk-wood header svg{grid-row:1/3;width:100%}
+ .sk-wood header h4{font-size:23px}
+ .sk-wood ol{padding:5px 10px;font-size:13px}
+ .sk-wood li{grid-template-columns:1.4em minmax(0,3fr) 1fr 1.45em}
+}
+@media print{
+ .sk-finish{font-size:8pt}
+ .sk-finish h5{margin-top:1mm}
+ .sk-finish>div{padding:.5mm 0}
+ .sk-tally{margin:1mm 0;padding:1.2mm}
+ .sk .sk-wood{margin-top:2mm;font-size:8.5pt}
+ .sk-wood header svg{width:12mm}
+ body.proof-mode .sk .sk-wood h4{font-size:13pt}
+ .sk-wood li{padding:.45mm 0}
+ .sk-wood li b,.sk-wood li strong{font-size:12pt}
+ .sk-wood small{font-size:7.5pt}
+}
 /* END SK2 */
