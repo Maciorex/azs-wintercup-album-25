@@ -89,6 +89,7 @@ for item in posters:
     item['src']='data:image/jpeg;base64,'+base64.b64encode((poster_dir/f"{item['year']}.jpg").read_bytes()).decode()
 html = html.replace('/* POSTER_DATA */[]',json.dumps(posters))
 brand=ROOT/'site/brand'
+html = html.replace('ABT_ART_1314',base64.b64encode((ROOT/'site/frames/ABT-2013-14.jpg').read_bytes()).decode())
 html = html.replace('BARLOW_FONT',base64.b64encode((brand/'BarlowCondensed-BlackItalic.ttf').read_bytes()).decode())
 html = html.replace('STALKANT_LOGO',base64.b64encode((brand/'stalkant.jpg').read_bytes()).decode())
 html = html.replace('/* RACE_DATA */{}',(ROOT/'site/records.json').read_text().replace('<',r'\u003c'))

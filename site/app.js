@@ -644,6 +644,7 @@ function seasonContent(s) {
       <h2 id="${s.id}-content-heading">Treść rozdziału · str. ${spanPages(s)}</h2>
       <a class="button secondary" href="#${s.id}:podglad">Zobacz podgląd →</a>
     </div>
+    ${abtChoice(s,true)}
     <p>${startPage(s)} · otwarcie po prawej &nbsp; / &nbsp; ${startPage(s)+1}–${startPage(s)+2} · rozkładówka fotograficzna z kroniką i anegdotami &nbsp; / &nbsp; ${startPage(s)+3} · wyniki po lewej</p>
     <details class="panel"><summary>Historia przewodnia i kadry</summary><p>Motyw przewodni wpisz w notatkach sezonu. Tutaj wybierz wydarzenia i osoby, które mają pokazać zdjęcia.</p>${field(s.id,'seasonMoments','Najważniejsze wydarzenia i kadry')}${field(s.id,'seasonPeople','Bohaterowie sezonu i ich role')}</details>
     ${field(s.id,'editionColor','Kolor edycji · kod HEX',editionInk(s),'input')}
@@ -723,7 +724,7 @@ function proofSheet(s,label,content) {
  const offset=chapterPages.findIndex(p=>p.title===label),n=startPage(s)+offset;
  const color=planning[s.id]?.editionColor?.trim()||'';
  const accent=/^#[0-9a-f]{6}$/i.test(color)?color:editionInk(s);
- return `<section class="proof-sheet season-leaf" data-folio="${n}" id="page-${n}" style="--edition:${accent}"><header class="proof-running-head"><span>${e(s.label)} · ${e(label)}</span><span>Str. ${n}</span></header>${content}</section>`;
+ return `<section class="proof-sheet season-leaf" data-folio="${n}" id="page-${n}" style="--edition:${accent}"><header class="proof-running-head"><span>${e(s.label)} · ${content.includes('class="abt-cover"')?'Kronika towarzyska':e(label)}</span><span>Str. ${n}</span></header>${content}</section>`;
 }
 function proofLetter(s,notes) {
   const title=notes.albumMemoryTitle?.trim();
@@ -750,7 +751,20 @@ function proofLetter(s,notes) {
     <div class="letter-body">${headline}${body}${byline}</div>
   </section>`;
 }
-function proofChapter(s) {
+function abtMode(s){
+  return s.id==='s2013-14' && typeof location!=='undefined' && location.hash==='#s2013-14:podglad:abt';
+}
+function abtCover(){
+  return `<figure class="abt-cover"><img src="data:image/jpeg;base64,ABT_ART_1314" alt="American Boys Team. Trzech narciarzy na tle amerykańskiego orła. American Dream, made in Bielsko-Biała."><figcaption><b>Trzech Kubów, trzy uczelnie, jeden team.</b> Pisarek, Stryjewski i Wyporek. W wynikach każdy zbierał punkty dla swojej uczelni. W „Gadających głowach” z Harendy w grudniu 2013 r. mieli już wspólny szyld. I jak na Amerykanów przystało, wszyscy trzej byli z Bielska-Białej.<small>Ilustracja satyryczna • AZS Winter Cup 2013/14</small></figcaption></figure>`;
+}
+function abtChoice(s,editor=false){
+  if(s.id!=='s2013-14')return '';
+  const trial=abtMode(s);
+  return `<aside class="abt-choice"><div><b>Kronika towarzyska · American Boys Team</b><p>${trial?'Oglądasz próbny wariant ABT. W pełnym albumie zostaje historia Ani.':'Zobacz, jak okładka ABT wygląda w miejscu historyjki Ani. Oba warianty zachowują cztery strony.'}</p>
+  <a class="button secondary" href="#s2013-14:podglad${trial?'':':abt'}">${trial?'Wróć do historii Ani':'Pokaż wariant ABT'}</a> <a href="https://www.youtube.com/watch?v=xS2oibSzm3s&amp;t=413s" target="_blank" rel="noopener">Harenda · 6:53</a></div>
+  ${editor?'<small>Do rozmowy z chłopakami. Kto wymyślił nazwę? Czy pamiętają inne ekipy spoza sekcji uczelnianych, które działały przed nimi?</small>':''}</aside>`;
+}
+function proofChapter(s,trial=false) {
   const notes = planning[s.id] || {};
   const subtitle = notes.layoutTitle?.trim();
   const opening = `
@@ -764,6 +778,7 @@ function proofChapter(s) {
   const memory=proofLetter(s,notes);
   const results=`<section class="proof-results"><h3>Karta wyników · ${e(s.label)}</h3><p class="proof-results-caption">Klasyfikacje końcowe sezonu. Top 10 SL/GS oraz uczelnie kobiet i mężczyzn.</p><div class="proof-results-grid">${categoryOrder.map(category=>proofRanking(s.classifications.find(c=>c.category===category))).join('')}</div><p class="proof-credit">Źródło: oficjalne archiwum wyników AZS Winter Cup. Nazwy i kolejność według dokumentów źródłowych.${s.label==='2016/17'?' W rankingu mężczyzn sklasyfikowano osiem uczelni.':''}</p></section>`;
   const content = {opening, story:arrangedPhoto(s,2,story,notes.storyPosition??storySide(s)), results, memory};
+  if(trial===true && s.id==='s2013-14')content.memory=abtCover();
   const blocks=blockList(notes).filter(b=>!b.hidden);
   const extra=(page,side)=>blocks.filter(b=>b.page===page&&b.side===side).map(b=>proofExtra(notes,b)).join('');
   const pages=pageSequence(notes).map(page=>proofSheet(s,page.title,extra(page.id,'before')+content[page.id]+extra(page.id,'after'))).join('');
@@ -773,7 +788,7 @@ function proofControls(s) {
   return `<div class="proof-controls"><div><span class="eyebrow">PODGLĄD DO KOREKTY</span><h2>${s?`Rozdział ${e(s.label)}`:'Cały album'}</h2></div><div class="proof-actions"><button data-proof-print>Drukuj / zapisz PDF</button><button class="secondary" data-proof-html>Pobierz podgląd HTML ↓</button></div></div><p class="proof-help">Wydruk roboczy ma format 220 × 250 mm. Ramki wskazują miejsca na zdjęcia, a dłuższe teksty przechodzą na kolejne strony.${s?` <a href="#${s.id}:tresc">Edytuj treść →</a>`:''}</p>`;
 }
 function seasonProof(s) {
-  return `<section class="proof-workspace">${proofControls(s)}<div class="proof-document" data-output-name="azs-wintercup-rozdzial-${e(s.label.replace('/','-'))}.html" data-output-title="AZS Winter Cup — rozdział ${e(s.label)}">${proofChapter(s)}</div></section>`;
+  return `<section class="proof-workspace">${proofControls(s)}${abtChoice(s)}<div class="proof-document" data-output-name="azs-wintercup-rozdzial-${e(s.label.replace('/','-'))}.html" data-output-title="AZS Winter Cup — rozdział ${e(s.label)}">${proofChapter(s,abtMode(s))}</div></section>`;
 }
 function openingProof(notes) {
   return frontPages.map(({n,title,key,hint,pics})=>{
